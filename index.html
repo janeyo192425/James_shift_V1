@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>排班管理系統</title>
+    <title>排班管理系統 V12</title>
     
-    <!-- 防止快取指令 -->
+    <!-- 強制不快取，確保看到最新版 -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
@@ -37,9 +37,10 @@
             <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} onClick={onClick} style={{cursor: onClick ? 'pointer' : 'default'}}>{path}</svg>
         );
         const Icons = {
-            Calendar: (p) => <Icon {...p} path={<><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></>} />,
             Edit2: (p) => <Icon {...p} path={<><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></>} />,
+            // 上班圖示：公事包
             Briefcase: (p) => <Icon {...p} path={<><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></>} />,
+            // 休假圖示：咖啡杯
             Coffee: (p) => <Icon {...p} path={<><path d="M18 8h1a4 4 0 0 1 0 8h-1"></path><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path><line x1="6" y1="1" x2="6" y2="4"></line><line x1="10" y1="1" x2="10" y2="4"></line><line x1="14" y1="1" x2="14" y2="4"></line></>} />,
             ChevronLeft: (p) => <Icon {...p} path={<polyline points="15 18 9 12 15 6"></polyline>} />,
             ChevronRight: (p) => <Icon {...p} path={<polyline points="9 18 15 12 9 6"></polyline>} />,
@@ -50,24 +51,24 @@
         };
 
         // =================================================================
-        // ▼▼▼ 正式名單 (含9人資料) ▼▼▼
+        // ▼▼▼ 資料設定區 (V12) ▼▼▼
         const DEFAULT_DATA = [
-            { id: 1, name: '葉貞成', startDateStr: '2026-01-18', role: 'eng', dept: '防焊無塵室' },
-            { id: 2, name: '林健業', startDateStr: '2026-01-19', role: 'eng', dept: '防焊外場' },
+            { id: 1, name: '葉貞成', startDateStr: '2026-01-18', role: 'eng', dept: '防銲無塵室' },
+            { id: 2, name: '林健業', startDateStr: '2026-01-19', role: 'eng', dept: '防銲外場' },
             { id: 3, name: '凌賜恩', startDateStr: '2026-01-21', role: 'eng', dept: '表面處理' },
             { id: 4, name: '黃志丰', startDateStr: '2026-01-21', role: 'eng', dept: '量測車間' },
-            { id: 5, name: '陳信男', startDateStr: '2026-01-19', role: 'op', dept: '防焊無塵室' },
-            { id: 6, name: '蔡逸凡', startDateStr: '2026-01-18', role: 'op', dept: '防焊無塵室' },
-            { id: 7, name: '邱正偉', startDateStr: '2026-01-19', role: 'op', dept: '防焊外場' },
+            { id: 5, name: '陳信男', startDateStr: '2026-01-19', role: 'op', dept: '防銲無塵室' },
+            { id: 6, name: '蔡逸凡', startDateStr: '2026-01-18', role: 'op', dept: '防銲無塵室' },
+            { id: 7, name: '邱正偉', startDateStr: '2026-01-19', role: 'op', dept: '防銲外場' },
             { id: 8, name: '蔡宗翰', startDateStr: '2026-01-20', role: 'op', dept: '表面處理' },
             { id: 9, name: '陳婕妮', startDateStr: '2026-01-18', role: 'op', dept: '量測車間' },
         ];
         // =================================================================
 
         const EngineerShiftTracker = () => {
-            // 使用 v11_final 作為儲存 Key，確保讀取到最新名單
+            // ★★★ 關鍵：Storage Key 改為 v12，強制更新 ★★★
             const [engineers, setEngineers] = React.useState(() => {
-                const saved = localStorage.getItem('shift_data_v11_final');
+                const saved = localStorage.getItem('shift_data_v12_cute');
                 if (saved) {
                     try { return JSON.parse(saved); } catch (e) { console.error(e); }
                 }
@@ -81,7 +82,7 @@
             const [editForm, setEditForm] = React.useState({ name: '', role: 'eng', dept: '', year: 2026, month: 1, day: 1 });
 
             React.useEffect(() => {
-                localStorage.setItem('shift_data_v11_final', JSON.stringify(engineers));
+                localStorage.setItem('shift_data_v12_cute', JSON.stringify(engineers));
             }, [engineers]);
 
             const parseDateString = (dateStr) => {
@@ -168,10 +169,9 @@
                     <div className="bg-white p-4 shadow-sm sticky top-0 z-30 border-b border-slate-100">
                         <div className="flex justify-between items-center mb-4">
                             <h1 className="text-lg font-bold flex items-center gap-2 text-slate-800">
-                                <Icons.Users className="text-blue-600" /> 排班管理系統
+                                <Icons.Users className="text-blue-600" /> 排班管理 <span className="text-sm text-blue-500 bg-blue-50 px-2 rounded-full">V12</span>
                             </h1>
                             <div className="flex gap-2">
-                                {/* 重置按鈕已移除 */}
                                 <button onClick={() => setViewDate(new Date())} className="text-xs flex items-center gap-1 bg-slate-100 px-3 py-1.5 rounded-full text-slate-600 font-medium active:scale-95 transition-transform"><Icons.RotateCcw size={12}/> 今天</button>
                             </div>
                         </div>
@@ -215,7 +215,6 @@
                                         const todayStatus = getShiftStatus(eng.startDateStr, today);
                                         const isTodayWork = todayStatus?.type === 'work';
 
-                                        // 編輯模式
                                         if (isEditing === eng.id) {
                                             return (
                                                 <div key={eng.id} className="bg-white p-5 rounded-2xl shadow-xl border-2 border-blue-500 animate-in relative z-20">
@@ -266,6 +265,7 @@
                                         // 顯示模式
                                         return (
                                             <div key={eng.id} className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                                                {/* Header Info */}
                                                 <div className="p-3 flex items-center justify-between relative z-10">
                                                     <div className="flex items-center gap-3">
                                                         <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-white text-sm ${eng.role === 'eng' ? 'bg-blue-400' : 'bg-slate-400'}`}>
@@ -279,9 +279,10 @@
                                                             <div className="flex items-center gap-2 mt-0.5">
                                                                 {eng.role === 'op' && <span className="text-[10px] bg-slate-100 text-slate-500 px-1.5 rounded">員級</span>}
                                                                 {eng.startDateStr ? (
-                                                                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${isTodayWork ? 'bg-emerald-100 text-emerald-700' : 'bg-orange-100 text-orange-700'}`}>
+                                                                    <div className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold ${isTodayWork ? 'bg-emerald-100 text-emerald-700' : 'bg-orange-100 text-orange-700'}`}>
+                                                                        {isTodayWork ? <Icons.Briefcase size={10}/> : <Icons.Coffee size={10}/>}
                                                                         {todayStatus.label}
-                                                                    </span>
+                                                                    </div>
                                                                 ) : <span className="text-[10px] text-slate-300">未設定</span>}
                                                             </div>
                                                         </div>
@@ -295,8 +296,16 @@
                                                     )}
                                                 </div>
 
+                                                {/* 週曆 */}
                                                 {eng.startDateStr && (
                                                     <div className="bg-slate-50/50 px-2 py-2 border-t border-slate-100">
+                                                        {/* ★★★ 這裡加上了星期幾 ★★★ */}
+                                                        <div className="grid grid-cols-7 gap-1 mb-1 text-center">
+                                                            {['日', '一', '二', '三', '四', '五', '六'].map((day, i) => (
+                                                                <div key={i} className={`text-[10px] font-bold ${i===0||i===6 ? 'text-red-400' : 'text-slate-400'}`}>{day}</div>
+                                                            ))}
+                                                        </div>
+
                                                         <div className="grid grid-cols-7 gap-1">
                                                             {weekDays.map((d, i) => {
                                                                 const st = getShiftStatus(eng.startDateStr, d);
@@ -305,7 +314,7 @@
                                                                 return (
                                                                     <div key={i} className={`flex flex-col items-center gap-1 p-1 rounded-lg ${it ? 'bg-white shadow-sm ring-1 ring-blue-100' : ''}`}>
                                                                         <span className={`text-[9px] font-mono ${it ? 'text-blue-600 font-bold' : 'text-slate-400'}`}>{d.getMonth()+1}/{d.getDate()}</span>
-                                                                        <div className={`w-full h-1.5 rounded-full ${iw ? 'bg-emerald-400' : 'bg-orange-300'}`}></div>
+                                                                        <div className={`w-full h-2 rounded-full ${iw ? 'bg-emerald-400' : 'bg-orange-300'}`}></div>
                                                                     </div>
                                                                 )
                                                             })}
