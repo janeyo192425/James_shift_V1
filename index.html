@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>排班管理系統 V11</title>
+    <title>排班管理系統</title>
     
-    <!-- ★★★ 這裡加入了強制清除快取的指令 ★★★ -->
+    <!-- 防止快取指令 -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
@@ -46,27 +46,26 @@
             RotateCcw: (p) => <Icon {...p} path={<><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></>} />,
             Plus: (p) => <Icon {...p} path={<><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></>} />,
             Trash2: (p) => <Icon {...p} path={<><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></>} />,
-            Users: (p) => <Icon {...p} path={<><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></>} />,
-            Refresh: (p) => <Icon {...p} path={<><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></>} />
+            Users: (p) => <Icon {...p} path={<><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></>} />
         };
 
         // =================================================================
-        // ▼▼▼ 最新名單 (含9人資料) ▼▼▼
+        // ▼▼▼ 正式名單 (含9人資料) ▼▼▼
         const DEFAULT_DATA = [
-            { id: 1, name: '葉貞成', startDateStr: '2026-01-18', role: 'eng', dept: '防銲無塵室' },
-            { id: 2, name: '林健業', startDateStr: '2026-01-19', role: 'eng', dept: '防銲外場' },
+            { id: 1, name: '葉貞成', startDateStr: '2026-01-18', role: 'eng', dept: '防焊無塵室' },
+            { id: 2, name: '林健業', startDateStr: '2026-01-19', role: 'eng', dept: '防焊外場' },
             { id: 3, name: '凌賜恩', startDateStr: '2026-01-21', role: 'eng', dept: '表面處理' },
             { id: 4, name: '黃志丰', startDateStr: '2026-01-21', role: 'eng', dept: '量測車間' },
-            { id: 5, name: '陳信男', startDateStr: '2026-01-19', role: 'op', dept: '防銲無塵室' },
-            { id: 6, name: '蔡逸凡', startDateStr: '2026-01-18', role: 'op', dept: '防銲無塵室' },
-            { id: 7, name: '邱正偉', startDateStr: '2026-01-19', role: 'op', dept: '防銲外場' },
+            { id: 5, name: '陳信男', startDateStr: '2026-01-19', role: 'op', dept: '防焊無塵室' },
+            { id: 6, name: '蔡逸凡', startDateStr: '2026-01-18', role: 'op', dept: '防焊無塵室' },
+            { id: 7, name: '邱正偉', startDateStr: '2026-01-19', role: 'op', dept: '防焊外場' },
             { id: 8, name: '蔡宗翰', startDateStr: '2026-01-20', role: 'op', dept: '表面處理' },
             { id: 9, name: '陳婕妮', startDateStr: '2026-01-18', role: 'op', dept: '量測車間' },
         ];
         // =================================================================
 
         const EngineerShiftTracker = () => {
-            // ★★★ 關鍵：Storage Key 改為 v11，這會強制讓瀏覽器讀取新的 DEFAULT_DATA ★★★
+            // 使用 v11_final 作為儲存 Key，確保讀取到最新名單
             const [engineers, setEngineers] = React.useState(() => {
                 const saved = localStorage.getItem('shift_data_v11_final');
                 if (saved) {
@@ -84,14 +83,6 @@
             React.useEffect(() => {
                 localStorage.setItem('shift_data_v11_final', JSON.stringify(engineers));
             }, [engineers]);
-
-            // 強制重置按鈕功能
-            const handleForceReset = () => {
-                if(confirm('確定要重新載入預設名單嗎？(目前的修改將會被清除)')) {
-                    setEngineers(DEFAULT_DATA);
-                    alert('已重置為最新名單！');
-                }
-            };
 
             const parseDateString = (dateStr) => {
                 if (!dateStr) return null;
@@ -177,12 +168,10 @@
                     <div className="bg-white p-4 shadow-sm sticky top-0 z-30 border-b border-slate-100">
                         <div className="flex justify-between items-center mb-4">
                             <h1 className="text-lg font-bold flex items-center gap-2 text-slate-800">
-                                <Icons.Users className="text-blue-600" /> 排班管理 <span className="text-sm text-blue-500 bg-blue-50 px-2 rounded-full">V11</span>
+                                <Icons.Users className="text-blue-600" /> 排班管理系統
                             </h1>
                             <div className="flex gap-2">
-                                <button onClick={handleForceReset} className="text-xs flex items-center gap-1 bg-red-50 px-2 py-1 rounded-md text-red-600 border border-red-200 hover:bg-red-100 active:scale-95 transition-transform">
-                                    <Icons.Refresh size={12}/> 重置
-                                </button>
+                                {/* 重置按鈕已移除 */}
                                 <button onClick={() => setViewDate(new Date())} className="text-xs flex items-center gap-1 bg-slate-100 px-3 py-1.5 rounded-full text-slate-600 font-medium active:scale-95 transition-transform"><Icons.RotateCcw size={12}/> 今天</button>
                             </div>
                         </div>
