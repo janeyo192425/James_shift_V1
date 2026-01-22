@@ -278,4 +278,68 @@
                                         return (
                                             <div key={eng.id} className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
                                                 <div className="p-3 flex items-center justify-between relative z-10">
-                                                    <div className="f
+                                                    <div className="flex items-center gap-3">
+                                                        <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-white text-sm ${eng.role === 'eng' ? 'bg-blue-400' : 'bg-slate-400'}`}>
+                                                            {eng.name[0]}
+                                                        </div>
+                                                        <div>
+                                                            <div className="flex items-center gap-2">
+                                                                <span className="font-bold text-slate-800">{eng.name}</span>
+                                                                <button onClick={() => startEdit(eng)} className="text-slate-300 hover:text-blue-500"><Icons.Edit2 size={14}/></button>
+                                                            </div>
+                                                            <div className="flex items-center gap-2 mt-0.5">
+                                                                {eng.role === 'op' && <span className="text-[10px] bg-slate-100 text-slate-500 px-1.5 rounded">員級</span>}
+                                                                {eng.startDateStr ? (
+                                                                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${isTodayWork ? 'bg-emerald-100 text-emerald-700' : 'bg-orange-100 text-orange-700'}`}>
+                                                                        {todayStatus.label}
+                                                                    </span>
+                                                                ) : <span className="text-[10px] text-slate-300">未設定</span>}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    {eng.startDateStr && (
+                                                        <div className={`flex flex-col items-center px-3 py-1 rounded-lg ${isTodayWork ? 'bg-emerald-50' : 'bg-orange-50'}`}>
+                                                            <span className={`text-xl font-black ${isTodayWork ? 'text-emerald-500' : 'text-orange-400'}`}>{todayStatus.day}</span>
+                                                            <span className={`text-[9px] font-bold ${isTodayWork ? 'text-emerald-600' : 'text-orange-500'}`}>{isTodayWork ? '上班' : '休假'}</span>
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                {eng.startDateStr && (
+                                                    <div className="bg-slate-50/50 px-2 py-2 border-t border-slate-100">
+                                                        <div className="grid grid-cols-7 gap-1">
+                                                            {weekDays.map((d, i) => {
+                                                                const st = getShiftStatus(eng.startDateStr, d);
+                                                                const iw = st?.type === 'work';
+                                                                const it = isToday(d);
+                                                                return (
+                                                                    <div key={i} className={`flex flex-col items-center gap-1 p-1 rounded-lg ${it ? 'bg-white shadow-sm ring-1 ring-blue-100' : ''}`}>
+                                                                        <span className={`text-[9px] font-mono ${it ? 'text-blue-600 font-bold' : 'text-slate-400'}`}>{d.getMonth()+1}/{d.getDate()}</span>
+                                                                        <div className={`w-full h-1.5 rounded-full ${iw ? 'bg-emerald-400' : 'bg-orange-300'}`}></div>
+                                                                    </div>
+                                                                )
+                                                            })}
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    <button onClick={handleAdd} className="fixed bottom-6 right-6 w-14 h-14 bg-blue-600 text-white rounded-full shadow-lg shadow-blue-600/30 flex items-center justify-center hover:bg-blue-700 hover:scale-105 transition-all active:scale-95 z-40">
+                        <Icons.Plus size={28} />
+                    </button>
+                </div>
+            );
+        };
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<EngineerShiftTracker />);
+    </script>
+</body>
+</html>
+
