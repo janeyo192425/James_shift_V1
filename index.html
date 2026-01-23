@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>排班管理系統 V12</title>
+    <title>James 排班管理系統 V17</title>
     
-    <!-- 強制不快取，確保看到最新版 -->
+    <!-- 防止快取指令 -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
@@ -15,43 +15,74 @@
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
     
     <style>
         body { background-color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
         .animate-in { animation: fadeIn 0.3s ease-out; }
         @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
         html, body { overscroll-behavior-y: none; }
-        /* 標籤樣式 */
         .tab-btn { transition: all 0.2s; }
-        .tab-active { background-color: white; color: #2563eb; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
-        .tab-inactive { color: #94a3b8; }
-        .tab-inactive:hover { color: #64748b; }
+        .tab-active { background-color: #2563eb; color: white; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2); }
+        .tab-inactive { background-color: white; color: #64748b; border: 1px solid #e2e8f0; }
+        .status-box { transition: all 0.2s; }
+        .status-box:active { transform: scale(0.95); }
+        /* 鎖定時的按鈕樣式 */
+        .locked-btn { opacity: 0.5; pointer-events: none; filter: grayscale(100%); }
     </style>
 </head>
 <body>
     <div id="root"></div>
 
     <script type="text/babel">
+        // =================================================================
+        // ▼▼▼ 您的 Firebase Config (已填入) ▼▼▼
+        const firebaseConfig = {
+            apiKey: "AIzaSyDl7ZHR7QIx1XBdn5Kmx6ctg1ARAz1VT7I",
+            authDomain: "james-shift.firebaseapp.com",
+            projectId: "james-shift",
+            storageBucket: "james-shift.firebasestorage.app",
+            messagingSenderId: "718470976765",
+            appId: "1:718470976765:web:00616f7d695c362ad99a94"
+        };
+
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const db = firebase.database();
+        // =================================================================
+
         // --- 圖示組件 ---
         const Icon = ({ path, className, size = 20, onClick }) => (
             <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} onClick={onClick} style={{cursor: onClick ? 'pointer' : 'default'}}>{path}</svg>
         );
         const Icons = {
-            Edit2: (p) => <Icon {...p} path={<><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></>} />,
-            // 上班圖示：公事包
+            Edit: (p) => <Icon {...p} path={<><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></>} />,
             Briefcase: (p) => <Icon {...p} path={<><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></>} />,
-            // 休假圖示：咖啡杯
             Coffee: (p) => <Icon {...p} path={<><path d="M18 8h1a4 4 0 0 1 0 8h-1"></path><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path><line x1="6" y1="1" x2="6" y2="4"></line><line x1="10" y1="1" x2="10" y2="4"></line><line x1="14" y1="1" x2="14" y2="4"></line></>} />,
+            Users: (p) => <Icon {...p} path={<><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></>} />,
             ChevronLeft: (p) => <Icon {...p} path={<polyline points="15 18 9 12 15 6"></polyline>} />,
             ChevronRight: (p) => <Icon {...p} path={<polyline points="9 18 15 12 9 6"></polyline>} />,
             RotateCcw: (p) => <Icon {...p} path={<><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></>} />,
             Plus: (p) => <Icon {...p} path={<><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></>} />,
             Trash2: (p) => <Icon {...p} path={<><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></>} />,
-            Users: (p) => <Icon {...p} path={<><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></>} />
+            CheckSquare: (p) => <Icon {...p} path={<><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></>} />,
+            XSquare: (p) => <Icon {...p} path={<><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="9" x2="15" y2="15"></line><line x1="15" y1="9" x2="9" y2="15"></line></>} />,
+            Flame: (p) => <Icon {...p} path={<><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></>} />,
+            AlertCircle: (p) => <Icon {...p} path={<><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></>} />,
+            MessageSquare: (p) => <Icon {...p} path={<><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></>} />,
+            Search: (p) => <Icon {...p} path={<><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></>} />,
+            Filter: (p) => <Icon {...p} path={<><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></>} />,
+            Lock: (p) => <Icon {...p} path={<><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></>} />,
+            Unlock: (p) => <Icon {...p} path={<><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path></>} />,
+            CloudUpload: (p) => <Icon {...p} path={<><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></>} />
         };
 
         // =================================================================
-        // ▼▼▼ 資料設定區 (V12) ▼▼▼
+        // ▼▼▼ 預設名單 (10人) ▼▼▼
         const DEFAULT_DATA = [
             { id: 1, name: '葉貞成', startDateStr: '2026-01-18', role: 'eng', dept: '防焊無塵室' },
             { id: 2, name: '林健業', startDateStr: '2026-01-19', role: 'eng', dept: '防焊外場' },
@@ -62,35 +93,114 @@
             { id: 7, name: '邱正偉', startDateStr: '2026-01-19', role: 'op', dept: '防焊外場' },
             { id: 8, name: '蔡宗翰', startDateStr: '2026-01-20', role: 'op', dept: '表面處理' },
             { id: 9, name: '陳婕妮', startDateStr: '2026-01-18', role: 'op', dept: '量測車間' },
+            { id: 10, name: '小明(產學)', startDateStr: '2026-01-18', role: 'student', dept: '產學生' },
         ];
         // =================================================================
 
         const EngineerShiftTracker = () => {
-            // ★★★ 關鍵：Storage Key 改為 v12，強制更新 ★★★
-            const [engineers, setEngineers] = React.useState(() => {
-                const saved = localStorage.getItem('shift_data_v12_cute');
-                if (saved) {
-                    try { return JSON.parse(saved); } catch (e) { console.error(e); }
-                }
-                return DEFAULT_DATA;
-            });
+            const [engineers, setEngineers] = React.useState([]);
+            const [attendanceData, setAttendanceData] = React.useState({});
+            const [loading, setLoading] = React.useState(true);
 
-            const [isEditing, setIsEditing] = React.useState(null);
+            // UI State
             const [viewDate, setViewDate] = React.useState(new Date());
-            const [filterRole, setFilterRole] = React.useState('eng'); 
+            const [filterRole, setFilterRole] = React.useState('eng');
+            const [searchText, setSearchText] = React.useState('');
+            const [filterDept, setFilterDept] = React.useState('all');
+            
+            const [isEditing, setIsEditing] = React.useState(null);
             const [deleteConfirmId, setDeleteConfirmId] = React.useState(null);
             const [editForm, setEditForm] = React.useState({ name: '', role: 'eng', dept: '', year: 2026, month: 1, day: 1 });
+            const [selectedDateForCheck, setSelectedDateForCheck] = React.useState(null);
+            const [isAttendanceUnlocked, setIsAttendanceUnlocked] = React.useState(false);
 
+            // Firebase 監聽
             React.useEffect(() => {
-                localStorage.setItem('shift_data_v12_cute', JSON.stringify(engineers));
-            }, [engineers]);
+                const engRef = db.ref('engineers');
+                engRef.on('value', (snapshot) => {
+                    const data = snapshot.val();
+                    if (data) {
+                        setEngineers(Object.values(data).filter(e => e && e.id));
+                    } else {
+                        setEngineers([]);
+                    }
+                    setLoading(false);
+                });
 
+                const attRef = db.ref('attendance');
+                attRef.on('value', (snapshot) => {
+                    const data = snapshot.val();
+                    setAttendanceData(data || {});
+                });
+
+                return () => {
+                    engRef.off();
+                    attRef.off();
+                };
+            }, []);
+
+            // 每次打開點名視窗，自動上鎖
+            React.useEffect(() => {
+                if (selectedDateForCheck) {
+                    setIsAttendanceUnlocked(false);
+                }
+            }, [selectedDateForCheck]);
+
+            const handleInitDatabase = () => {
+                if(confirm('資料庫是空的，要寫入預設 10 位人員名單嗎？')) {
+                    const updates = {};
+                    DEFAULT_DATA.forEach(eng => { updates['engineers/' + eng.id] = eng; });
+                    db.ref().update(updates);
+                }
+            };
+
+            const handleAdd = () => {
+                const newId = Date.now();
+                // 為了確保新增後看得到，新人員的部門會自動採用「當前篩選的部門」
+                const defaultDept = filterDept === 'all' ? '一課' : filterDept;
+                // 新人員的角色會採用「當前篩選的角色」
+                const defaultRole = filterRole === 'all' ? 'eng' : filterRole;
+                
+                const newEng = { id: newId, name: '新人員', startDateStr: '', role: defaultRole, dept: defaultDept };
+                
+                db.ref('engineers/' + newId).set(newEng)
+                  .then(() => {
+                      startEdit(newEng);
+                  })
+                  .catch(err => alert("新增失敗，請檢查網路：" + err.message));
+            };
+
+            const saveEdit = (id) => {
+                const { year, month, day, name, role, dept } = editForm;
+                const dateStr = `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+                db.ref('engineers/' + id).update({ id, name, role, dept, startDateStr: dateStr });
+                setIsEditing(null);
+            };
+
+            const deleteEng = (id) => {
+                db.ref('engineers/' + id).remove();
+                setIsEditing(null);
+            };
+
+            const updateAttendance = (engId, type, note) => {
+                if (!isAttendanceUnlocked) return;
+                const dateKey = formatDateKey(selectedDateForCheck);
+                const path = `attendance/${dateKey}/${engId}`;
+                
+                if (type === null) {
+                    db.ref(path).remove();
+                } else {
+                    const oldNote = attendanceData[dateKey]?.[engId]?.note || '';
+                    db.ref(path).set({ type, note: note !== undefined ? note : oldNote });
+                }
+            };
+
+            // 運算邏輯
             const parseDateString = (dateStr) => {
                 if (!dateStr) return null;
                 const [y, m, d] = dateStr.split('-').map(Number);
                 return new Date(y, m - 1, d);
             };
-
             const getShiftStatus = (baseDateStr, targetDate) => {
                 if (!baseDateStr) return null;
                 const start = parseDateString(baseDateStr);
@@ -99,239 +209,231 @@
                 const diffTime = target.getTime() - start.getTime();
                 const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
                 const cycleDay = ((diffDays % 6) + 6) % 6;
-                return cycleDay < 4 
-                    ? { type: 'work', day: cycleDay + 1, label: `上班 D${cycleDay + 1}` }
-                    : { type: 'off', day: cycleDay - 3, label: `休假 D${cycleDay - 3}` };
+                return cycleDay < 4 ? { type: 'work', day: cycleDay + 1 } : { type: 'rest', day: cycleDay - 3 };
             };
-
-            const today = new Date();
-            const currentYear = today.getFullYear();
-
-            const handleAdd = () => {
-                const newId = Date.now();
-                const newEng = { id: newId, name: '新人員', startDateStr: '', role: filterRole === 'all' ? 'eng' : filterRole, dept: '一課' };
-                setEngineers([...engineers, newEng]);
-                startEdit(newEng);
+            const formatDateKey = (date) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+            const getFinalStatus = (eng, date) => {
+                const dateKey = formatDateKey(date);
+                const base = getShiftStatus(eng.startDateStr, date);
+                const record = attendanceData[dateKey]?.[eng.id];
+                let result = { type: base.type, label: base.type === 'work' ? '上班' : '休假', note: '', isModified: false };
+                if (record) {
+                    result.isModified = true;
+                    result.note = record.note || '';
+                    if (record.type === 'work') { result.type = 'work'; result.label = '上班'; }
+                    if (record.type === 'leave') { result.type = 'leave'; result.label = '請假'; }
+                    if (record.type === 'ot') { result.type = 'ot'; result.label = '加班'; }
+                }
+                return result;
             };
 
             const startEdit = (eng) => {
-                setIsEditing(eng.id);
-                setDeleteConfirmId(null);
+                setIsEditing(eng.id); setDeleteConfirmId(null);
                 const date = eng.startDateStr ? parseDateString(eng.startDateStr) : new Date();
-                setEditForm({
-                    name: eng.name,
-                    role: eng.role || 'eng',
-                    dept: eng.dept || '一課',
-                    year: date.getFullYear(),
-                    month: date.getMonth() + 1,
-                    day: date.getDate()
+                setEditForm({ 
+                    name: eng.name, 
+                    role: eng.role || 'eng', 
+                    dept: eng.dept || '一課', 
+                    year: date ? date.getFullYear() : 2026, 
+                    month: date ? date.getMonth() + 1 : 1, 
+                    day: date ? date.getDate() : 1 
                 });
             };
 
-            const saveEdit = (id) => {
-                const { year, month, day, name, role, dept } = editForm;
-                const dateStr = `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-                setEngineers(engineers.map(e => e.id === id ? { ...e, name, role, dept, startDateStr: dateStr } : e));
-                setIsEditing(null);
-            };
-
-            const deleteEng = (id) => {
-                setEngineers(engineers.filter(e => e.id !== id));
-                setIsEditing(null);
-            };
-
-            // 篩選邏輯
-            const filteredData = engineers.filter(e => filterRole === 'all' || (e.role || 'eng') === filterRole);
-            const departments = [...new Set(filteredData.map(e => e.dept || '未分類'))].sort();
-
+            const today = new Date();
             const getCurrentWeekDays = () => {
                 const start = new Date(viewDate);
                 const day = start.getDay(); 
                 start.setDate(start.getDate() - day);
-                return Array.from({length: 7}, (_, i) => {
-                    const d = new Date(start);
-                    d.setDate(start.getDate() + i);
-                    return d;
-                });
+                return Array.from({length: 7}, (_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return d; });
             };
             const weekDays = getCurrentWeekDays();
             const weekRangeStr = `${weekDays[0].getMonth()+1}/${weekDays[0].getDate()} ~ ${weekDays[6].getMonth()+1}/${weekDays[6].getDate()}`;
             const isToday = (d) => d.getDate() === today.getDate() && d.getMonth() === today.getMonth() && d.getFullYear() === today.getFullYear();
             
-            const years = [currentYear - 1, currentYear, currentYear + 1];
+            const allDepts = [...new Set(engineers.map(e => e.dept || '未分類'))].sort();
+            const filteredData = engineers.filter(e => {
+                const roleMatch = filterRole === 'all' || e.role === filterRole;
+                const deptMatch = filterDept === 'all' || e.dept === filterDept;
+                const searchMatch = e.name.includes(searchText) || (e.dept||'').includes(searchText);
+                return roleMatch && deptMatch && searchMatch;
+            });
+            const displayDepts = [...new Set(filteredData.map(e => e.dept || '未分類'))].sort();
+            const years = [2024, 2025, 2026, 2027];
             const months = Array.from({length: 12}, (_, i) => i + 1);
             const daysInMonth = new Date(editForm.year, editForm.month, 0).getDate();
             const days = Array.from({length: daysInMonth}, (_, i) => i + 1);
 
             return (
-                <div className="min-h-screen pb-24 max-w-md mx-auto">
+                <div className="min-h-screen pb-28 max-w-md mx-auto relative">
                     {/* Header */}
                     <div className="bg-white p-4 shadow-sm sticky top-0 z-30 border-b border-slate-100">
-                        <div className="flex justify-between items-center mb-4">
+                        <div className="flex justify-between items-center mb-3">
                             <h1 className="text-lg font-bold flex items-center gap-2 text-slate-800">
-                                <Icons.Users className="text-blue-600" /> 排班管理 <span className="text-sm text-blue-500 bg-blue-50 px-2 rounded-full">V12</span>
+                                <Icons.Users className="text-blue-600" /> James 排班管理
                             </h1>
-                            <div className="flex gap-2">
-                                <button onClick={() => setViewDate(new Date())} className="text-xs flex items-center gap-1 bg-slate-100 px-3 py-1.5 rounded-full text-slate-600 font-medium active:scale-95 transition-transform"><Icons.RotateCcw size={12}/> 今天</button>
+                            <button onClick={() => setViewDate(new Date())} className="text-xs flex items-center gap-1 bg-slate-100 px-3 py-1.5 rounded-full text-slate-600 font-medium active:scale-95 transition-transform"><Icons.RotateCcw size={12}/> 今天</button>
+                        </div>
+
+                        {/* 篩選 */}
+                        <div className="flex gap-2 mb-3">
+                            <div className="flex-1 relative">
+                                <Icons.Search size={14} className="absolute left-3 top-2.5 text-slate-400"/>
+                                <input type="text" placeholder="搜尋..." className="w-full pl-9 pr-2 py-2 bg-slate-100 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-200" value={searchText} onChange={(e) => setSearchText(e.target.value)}/>
+                                {searchText && <button onClick={() => setSearchText('')} className="absolute right-2 top-2 text-slate-400 bg-slate-200 rounded-full w-5 h-5 flex items-center justify-center text-[10px]"><Icons.XSquare size={10} /></button>}
+                            </div>
+                            <div className="relative w-1/3">
+                                <select className="w-full h-full pl-2 pr-6 py-2 bg-slate-100 rounded-xl text-sm text-slate-700 outline-none font-bold" value={filterDept} onChange={(e) => setFilterDept(e.target.value)}>
+                                    <option value="all">所有部門</option>{allDepts.map(d => <option key={d} value={d}>{d}</option>)}
+                                </select>
+                                <Icons.Filter size={14} className="absolute right-2 top-2.5 text-slate-400 pointer-events-none"/>
                             </div>
                         </div>
 
-                        {/* 切換標籤 (工程師/員級) */}
                         <div className="flex p-1 bg-slate-100 rounded-xl mb-3">
-                            {[
-                                { id: 'eng', label: '工程師' },
-                                { id: 'op', label: '員級' },
-                                { id: 'all', label: '全部' }
-                            ].map(tab => (
-                                <button
-                                    key={tab.id}
-                                    onClick={() => setFilterRole(tab.id)}
-                                    className={`flex-1 py-1.5 text-sm font-bold rounded-lg tab-btn ${filterRole === tab.id ? 'tab-active' : 'tab-inactive'}`}
-                                >
-                                    {tab.label}
-                                </button>
+                            {[ {id:'eng',l:'工程師'}, {id:'op',l:'員級'}, {id:'student',l:'產學生'}, {id:'all',l:'全部'} ].map(tab => (
+                                <button key={tab.id} onClick={() => setFilterRole(tab.id)} className={`flex-1 py-1.5 text-xs font-bold rounded-lg tab-btn ${filterRole === tab.id ? 'tab-active' : 'tab-inactive'}`}>{tab.l}</button>
                             ))}
                         </div>
 
-                        {/* 週導航 */}
                         <div className="flex items-center justify-between bg-slate-50 rounded-xl p-1 select-none border border-slate-200">
-                            <button onClick={() => {const d=new Date(viewDate);d.setDate(d.getDate()-7);setViewDate(d)}} className="p-2 hover:bg-white rounded-lg text-slate-500 hover:text-blue-600"><Icons.ChevronLeft /></button>
+                            <button onClick={() => {const d=new Date(viewDate);d.setDate(d.getDate()-7);setViewDate(d)}} className="p-2 hover:bg-white rounded-lg text-slate-500 hover:text-blue-600"><Icons.ChevronLeft size={20}/></button>
                             <div className="text-sm font-bold text-slate-700 font-mono">{weekRangeStr}</div>
-                            <button onClick={() => {const d=new Date(viewDate);d.setDate(d.getDate()+7);setViewDate(d)}} className="p-2 hover:bg-white rounded-lg text-slate-500 hover:text-blue-600"><Icons.ChevronRight /></button>
+                            <button onClick={() => {const d=new Date(viewDate);d.setDate(d.getDate()+7);setViewDate(d)}} className="p-2 hover:bg-white rounded-lg text-slate-500 hover:text-blue-600"><Icons.ChevronRight size={20}/></button>
                         </div>
                     </div>
 
                     {/* Content */}
                     <div className="p-4 space-y-6">
-                        {departments.map(dept => (
-                            <div key={dept}>
-                                <div className="flex items-center gap-2 mb-3 px-1">
-                                    <div className="h-4 w-1 bg-blue-500 rounded-full"></div>
-                                    <h3 className="font-bold text-slate-700">{dept}</h3>
-                                </div>
+                        {loading ? (
+                            <div className="text-center py-20 text-slate-400 animate-pulse">正在連線到雲端...</div>
+                        ) : engineers.length === 0 ? (
+                            <div className="text-center py-10 flex flex-col items-center">
+                                <p className="text-slate-400 mb-4">資料庫目前是空的</p>
+                                <button onClick={handleInitDatabase} className="bg-blue-600 text-white px-6 py-3 rounded-xl shadow-lg flex items-center gap-2 animate-bounce">
+                                    <Icons.CloudUpload size={20}/> 初始化資料庫 (寫入名單)
+                                </button>
+                            </div>
+                        ) : displayDepts.length === 0 ? (
+                            <div className="text-center text-slate-400 py-10">找不到符合條件的人員</div>
+                        ) : (
+                            displayDepts.map(dept => (
+                                <div key={dept} className="animate-in fade-in zoom-in duration-300">
+                                    <div className="flex items-center gap-2 mb-3 px-1"><div className="h-4 w-1 bg-blue-500 rounded-full"></div><h3 className="font-bold text-slate-700">{dept}</h3></div>
+                                    <div className="space-y-3">
+                                        {filteredData.filter(e => (e.dept || '未分類') === dept).map(eng => {
+                                            const todayStatus = getFinalStatus(eng, today);
+                                            let TodayIcon = Icons.Briefcase; let todayColor = 'text-emerald-500 bg-emerald-50';
+                                            if (todayStatus.type === 'rest') { TodayIcon = Icons.Coffee; todayColor = 'text-orange-400 bg-orange-50'; }
+                                            if (todayStatus.type === 'leave') { TodayIcon = Icons.AlertCircle; todayColor = 'text-red-500 bg-red-50'; }
+                                            if (todayStatus.type === 'ot') { TodayIcon = Icons.Flame; todayColor = 'text-purple-500 bg-purple-50'; }
 
-                                <div className="space-y-3">
-                                    {filteredData.filter(e => (e.dept || '未分類') === dept).map(eng => {
-                                        const todayStatus = getShiftStatus(eng.startDateStr, today);
-                                        const isTodayWork = todayStatus?.type === 'work';
-
-                                        if (isEditing === eng.id) {
-                                            return (
-                                                <div key={eng.id} className="bg-white p-5 rounded-2xl shadow-xl border-2 border-blue-500 animate-in relative z-20">
-                                                    <div className="flex justify-between items-center mb-4">
-                                                        <h3 className="font-bold text-blue-600 flex items-center gap-2"><Icons.Edit2 size={16}/> 編輯資料</h3>
-                                                        {deleteConfirmId === eng.id ? (
-                                                            <div className="flex gap-2">
-                                                                <button onClick={() => deleteEng(eng.id)} className="bg-red-500 text-white text-xs px-2 py-1 rounded">確認</button>
-                                                                <button onClick={() => setDeleteConfirmId(null)} className="bg-slate-100 text-xs px-2 py-1 rounded">取消</button>
-                                                            </div>
-                                                        ) : <button onClick={() => setDeleteConfirmId(eng.id)} className="text-red-300 hover:text-red-500"><Icons.Trash2 size={18}/></button>}
-                                                    </div>
-                                                    <div className="space-y-3">
+                                            if (isEditing === eng.id) {
+                                                return <div key={eng.id} className="bg-white p-4 rounded-2xl shadow-xl border-2 border-blue-500 text-sm">
+                                                    <div className="flex justify-between mb-4"><span className="font-bold text-blue-600">編輯中...</span><button onClick={() => setDeleteConfirmId(eng.id)} className="text-red-400"><Icons.Trash2 size={16}/></button></div>
+                                                    {deleteConfirmId === eng.id && <div className="mb-4 bg-red-50 p-2 text-center"><button onClick={()=>deleteEng(eng.id)} className="bg-red-500 text-white px-3 py-1 rounded mr-2">確認刪除</button><button onClick={()=>setDeleteConfirmId(null)} className="bg-white text-slate-500 border px-3 py-1 rounded">取消</button></div>}
+                                                    <div className="space-y-2">
+                                                        <input type="text" value={editForm.name} onChange={e=>setEditForm({...editForm, name: e.target.value})} className="w-full p-2 border rounded"/>
                                                         <div className="flex gap-2">
-                                                            <div className="flex-1">
-                                                                <label className="text-xs font-bold text-slate-400 block mb-1">姓名</label>
-                                                                <input type="text" value={editForm.name} onChange={e=>setEditForm({...editForm, name: e.target.value})} className="w-full p-2 border rounded-lg bg-slate-50"/>
-                                                            </div>
-                                                            <div className="w-1/3">
-                                                                <label className="text-xs font-bold text-slate-400 block mb-1">職位</label>
-                                                                <select value={editForm.role} onChange={e=>setEditForm({...editForm, role: e.target.value})} className="w-full p-2 border rounded-lg bg-slate-50">
-                                                                    <option value="eng">工程師</option>
-                                                                    <option value="op">員級</option>
-                                                                </select>
-                                                            </div>
+                                                            <select value={editForm.role} onChange={e=>setEditForm({...editForm, role: e.target.value})} className="flex-1 p-2 border rounded"><option value="eng">工程師</option><option value="op">員級</option><option value="student">產學</option></select>
+                                                            <input type="text" value={editForm.dept} onChange={e=>setEditForm({...editForm, dept: e.target.value})} className="flex-1 p-2 border rounded"/>
                                                         </div>
-                                                        <div>
-                                                            <label className="text-xs font-bold text-slate-400 block mb-1">部門/課別</label>
-                                                            <input type="text" value={editForm.dept} onChange={e=>setEditForm({...editForm, dept: e.target.value})} className="w-full p-2 border rounded-lg bg-slate-50" placeholder="例如: 一課"/>
-                                                        </div>
-                                                        <div>
-                                                            <label className="text-xs font-bold text-slate-400 block mb-1">最近一次「上班第一天」</label>
-                                                            <div className="flex gap-1">
-                                                                <select value={editForm.year} onChange={e=>setEditForm({...editForm, year:Number(e.target.value)})} className="flex-1 p-2 border rounded-lg bg-slate-50 text-center">{years.map(y=><option key={y} value={y}>{y}</option>)}</select>
-                                                                <select value={editForm.month} onChange={e=>setEditForm({...editForm, month:Number(e.target.value)})} className="flex-1 p-2 border rounded-lg bg-slate-50 text-center">{months.map(m=><option key={m} value={m}>{m}月</option>)}</select>
-                                                                <select value={editForm.day} onChange={e=>setEditForm({...editForm, day:Number(e.target.value)})} className="flex-1 p-2 border rounded-lg bg-slate-50 text-center">{days.map(d=><option key={d} value={d}>{d}日</option>)}</select>
-                                                            </div>
-                                                        </div>
-                                                        <div className="flex gap-2 pt-2">
-                                                            <button onClick={() => saveEdit(eng.id)} className="flex-1 bg-blue-600 text-white py-2 rounded-lg font-bold">儲存</button>
-                                                            <button onClick={() => setIsEditing(null)} className="flex-1 bg-slate-100 text-slate-500 py-2 rounded-lg font-bold">取消</button>
-                                                        </div>
+                                                        <div className="flex gap-1"><select value={editForm.year} onChange={e=>setEditForm({...editForm, year:Number(e.target.value)})} className="flex-1 p-2 border rounded">{years.map(y=><option key={y} value={y}>{y}</option>)}</select><select value={editForm.month} onChange={e=>setEditForm({...editForm, month:Number(e.target.value)})} className="flex-1 p-2 border rounded">{months.map(m=><option key={m} value={m}>{m}月</option>)}</select><select value={editForm.day} onChange={e=>setEditForm({...editForm, day:Number(e.target.value)})} className="flex-1 p-2 border rounded">{days.map(d=><option key={d} value={d}>{d}日</option>)}</select></div>
+                                                        <div className="flex gap-2 pt-2"><button onClick={() => saveEdit(eng.id)} className="flex-1 bg-blue-600 text-white py-2 rounded font-bold">儲存</button><button onClick={() => setIsEditing(null)} className="flex-1 bg-slate-100 text-slate-500 py-2 rounded font-bold">取消</button></div>
                                                     </div>
-                                                </div>
-                                            );
-                                        }
+                                                </div>;
+                                            }
 
-                                        // 顯示模式
-                                        return (
-                                            <div key={eng.id} className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-                                                {/* Header Info */}
-                                                <div className="p-3 flex items-center justify-between relative z-10">
-                                                    <div className="flex items-center gap-3">
-                                                        <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-white text-sm ${eng.role === 'eng' ? 'bg-blue-400' : 'bg-slate-400'}`}>
-                                                            {eng.name[0]}
-                                                        </div>
-                                                        <div>
-                                                            <div className="flex items-center gap-2">
-                                                                <span className="font-bold text-slate-800">{eng.name}</span>
-                                                                <button onClick={() => startEdit(eng)} className="text-slate-300 hover:text-blue-500"><Icons.Edit2 size={14}/></button>
-                                                            </div>
-                                                            <div className="flex items-center gap-2 mt-0.5">
-                                                                {eng.role === 'op' && <span className="text-[10px] bg-slate-100 text-slate-500 px-1.5 rounded">員級</span>}
-                                                                {eng.startDateStr ? (
-                                                                    <div className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold ${isTodayWork ? 'bg-emerald-100 text-emerald-700' : 'bg-orange-100 text-orange-700'}`}>
-                                                                        {isTodayWork ? <Icons.Briefcase size={10}/> : <Icons.Coffee size={10}/>}
-                                                                        {todayStatus.label}
-                                                                    </div>
-                                                                ) : <span className="text-[10px] text-slate-300">未設定</span>}
+                                            return (
+                                                <div key={eng.id} className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden hover:shadow-md">
+                                                    <div className="p-3 flex items-center justify-between relative z-10">
+                                                        <div className="flex items-center gap-3">
+                                                            <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-white text-sm ${eng.role === 'eng' ? 'bg-blue-400' : eng.role === 'student' ? 'bg-indigo-400' : 'bg-slate-400'}`}>{eng.name[0]}</div>
+                                                            <div>
+                                                                <div className="flex items-center gap-2"><span className="font-bold text-slate-800 text-sm">{eng.name}</span><button onClick={() => startEdit(eng)} className="text-slate-200 hover:text-blue-500"><Icons.Edit size={14}/></button></div>
+                                                                <div className="flex items-center gap-1 mt-0.5">{eng.role === 'student' && <span className="text-[10px] bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded border border-indigo-100">產學</span>}{eng.startDateStr ? (<div className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold ${todayColor}`}><TodayIcon size={12}/> {todayStatus.label}{todayStatus.note && <span className="ml-1 text-[9px] opacity-75 truncate max-w-[50px]">({todayStatus.note})</span>}</div>) : <span className="text-[10px] text-slate-300">未設定</span>}</div>
                                                             </div>
                                                         </div>
                                                     </div>
-                                                    
                                                     {eng.startDateStr && (
-                                                        <div className={`flex flex-col items-center px-3 py-1 rounded-lg ${isTodayWork ? 'bg-emerald-50' : 'bg-orange-50'}`}>
-                                                            <span className={`text-xl font-black ${isTodayWork ? 'text-emerald-500' : 'text-orange-400'}`}>{todayStatus.day}</span>
-                                                            <span className={`text-[9px] font-bold ${isTodayWork ? 'text-emerald-600' : 'text-orange-500'}`}>{isTodayWork ? '上班' : '休假'}</span>
+                                                        <div className="bg-slate-50/50 px-2 py-2 border-t border-slate-100">
+                                                            <div className="grid grid-cols-7 gap-1 mb-1 text-center">{['日', '一', '二', '三', '四', '五', '六'].map((day, i) => (<div key={i} className={`text-[10px] font-bold ${i===0||i===6 ? 'text-red-400' : 'text-slate-400'}`}>{day}</div>))}</div>
+                                                            <div className="grid grid-cols-7 gap-1">
+                                                                {weekDays.map((d, i) => {
+                                                                    const status = getFinalStatus(eng, d); const it = isToday(d);
+                                                                    let BoxIcon = null; let boxClass = 'bg-slate-200';
+                                                                    if (status.type === 'work') { BoxIcon = Icons.Briefcase; boxClass = 'bg-emerald-100 text-emerald-600'; }
+                                                                    if (status.type === 'rest') { BoxIcon = Icons.Coffee; boxClass = 'bg-orange-100 text-orange-400'; }
+                                                                    if (status.type === 'leave') { BoxIcon = Icons.AlertCircle; boxClass = 'bg-red-100 text-red-500 ring-1 ring-red-300'; }
+                                                                    if (status.type === 'ot') { BoxIcon = Icons.Flame; boxClass = 'bg-purple-100 text-purple-600 ring-1 ring-purple-300'; }
+                                                                    return (<div key={i} onClick={() => setSelectedDateForCheck(d)} className={`relative flex flex-col items-center gap-1 p-1 rounded-lg cursor-pointer active:scale-95 transition-all ${it ? 'bg-white shadow-md ring-2 ring-blue-200 z-10' : ''}`}><span className={`text-[9px] font-mono ${it ? 'text-blue-600 font-bold' : 'text-slate-400'}`}>{d.getMonth()+1}/{d.getDate()}</span><div className={`w-full h-6 rounded flex items-center justify-center transition-colors ${boxClass}`}>{BoxIcon && <BoxIcon size={12} />}</div>{status.note && <div className="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full border border-white"></div>}</div>)
+                                                                })}
+                                                            </div>
                                                         </div>
                                                     )}
                                                 </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
 
-                                                {/* 週曆 */}
-                                                {eng.startDateStr && (
-                                                    <div className="bg-slate-50/50 px-2 py-2 border-t border-slate-100">
-                                                        {/* ★★★ 這裡加上了星期幾 ★★★ */}
-                                                        <div className="grid grid-cols-7 gap-1 mb-1 text-center">
-                                                            {['日', '一', '二', '三', '四', '五', '六'].map((day, i) => (
-                                                                <div key={i} className={`text-[10px] font-bold ${i===0||i===6 ? 'text-red-400' : 'text-slate-400'}`}>{day}</div>
-                                                            ))}
-                                                        </div>
-
-                                                        <div className="grid grid-cols-7 gap-1">
-                                                            {weekDays.map((d, i) => {
-                                                                const st = getShiftStatus(eng.startDateStr, d);
-                                                                const iw = st?.type === 'work';
-                                                                const it = isToday(d);
-                                                                return (
-                                                                    <div key={i} className={`flex flex-col items-center gap-1 p-1 rounded-lg ${it ? 'bg-white shadow-sm ring-1 ring-blue-100' : ''}`}>
-                                                                        <span className={`text-[9px] font-mono ${it ? 'text-blue-600 font-bold' : 'text-slate-400'}`}>{d.getMonth()+1}/{d.getDate()}</span>
-                                                                        <div className={`w-full h-2 rounded-full ${iw ? 'bg-emerald-400' : 'bg-orange-300'}`}></div>
-                                                                    </div>
-                                                                )
-                                                            })}
-                                                        </div>
+                    {/* 點名 Modal */}
+                    {selectedDateForCheck && (
+                        <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm animate-in fade-in duration-200 p-0 sm:p-4">
+                            <div className="bg-white w-full max-w-lg sm:rounded-2xl rounded-t-2xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col animate-in slide-in-from-bottom duration-300">
+                                <div className="p-4 bg-slate-800 text-white flex justify-between items-center sticky top-0 z-10">
+                                    <div>
+                                        <h2 className="font-bold text-lg flex items-center gap-2"><Icons.CheckSquare /> 點名表 {!isAttendanceUnlocked && <span className="text-xs bg-slate-700 px-2 py-0.5 rounded text-slate-300 flex items-center gap-1"><Icons.Lock size={10}/> 唯讀</span>}</h2>
+                                        <p className="text-xs opacity-75">{selectedDateForCheck.toLocaleDateString()} ({['日','一','二','三','四','五','六'][selectedDateForCheck.getDay()]})</p>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        <button onClick={() => setIsAttendanceUnlocked(!isAttendanceUnlocked)} className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${isAttendanceUnlocked ? 'bg-orange-500 text-white shadow-lg' : 'bg-slate-700 text-slate-400'}`}>
+                                            {isAttendanceUnlocked ? <><Icons.Unlock size={12}/> 修改中</> : <><Icons.Lock size={12}/> 解鎖修改</>}
+                                        </button>
+                                        <button onClick={() => setSelectedDateForCheck(null)} className="p-2 bg-white/10 rounded-full hover:bg-white/20 transition-colors"><Icons.XSquare /></button>
+                                    </div>
+                                </div>
+                                <div className="overflow-y-auto p-4 space-y-4 flex-1 bg-slate-50">
+                                    {engineers.filter(e => {
+                                        const roleMatch = filterRole === 'all' || e.role === filterRole;
+                                        const deptMatch = filterDept === 'all' || e.dept === filterDept;
+                                        const searchMatch = e.name.includes(searchText) || (e.dept||'').includes(searchText);
+                                        return roleMatch && deptMatch && searchMatch;
+                                    }).map(eng => {
+                                        const status = getFinalStatus(eng, selectedDateForCheck);
+                                        const base = getShiftStatus(eng.startDateStr, selectedDateForCheck);
+                                        const isRestDay = base.type === 'rest';
+                                        return (
+                                            <div key={eng.id} className="bg-white p-3 rounded-xl shadow-sm border border-slate-200">
+                                                <div className="flex justify-between items-start mb-3">
+                                                    <div className="flex items-center gap-2">
+                                                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold ${eng.role==='eng'?'bg-blue-400':eng.role==='student'?'bg-indigo-400':'bg-slate-400'}`}>{eng.name[0]}</div>
+                                                        <div><div className="font-bold text-slate-800">{eng.name}</div><div className="text-[10px] text-slate-400 flex items-center gap-1">原排程: {isRestDay ? <span className="text-orange-400 font-bold">休假</span> : <span className="text-emerald-500 font-bold">上班</span>}</div></div>
                                                     </div>
-                                                )}
+                                                    <div className={`px-2 py-1 rounded-lg text-xs font-bold flex items-center gap-1 shadow-sm ${status.type==='work'?'bg-emerald-100 text-emerald-600':status.type==='leave'?'bg-red-100 text-red-600':status.type==='ot'?'bg-purple-100 text-purple-600':'bg-orange-100 text-orange-400'}`}>{status.label}</div>
+                                                </div>
+                                                {/* 鎖定控制區 */}
+                                                <div className={`transition-all duration-300 ${!isAttendanceUnlocked ? 'opacity-40 pointer-events-none grayscale' : 'opacity-100'}`}>
+                                                    <div className="flex gap-2 mb-3">
+                                                        <button onClick={() => updateAttendance(eng.id, isRestDay ? null : 'work', '')} className={`flex-1 py-2 rounded-lg text-xs font-bold border transition-all active:scale-95 ${status.type==='work' && !isRestDay ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-white text-slate-500 border-slate-200'}`}>正常</button>
+                                                        {!isRestDay && <button onClick={() => updateAttendance(eng.id, 'leave')} className={`flex-1 py-2 rounded-lg text-xs font-bold border transition-all active:scale-95 ${status.type==='leave' ? 'bg-red-500 text-white border-red-600' : 'bg-white text-slate-500 border-slate-200'}`}>請假</button>}
+                                                        {isRestDay && <button onClick={() => updateAttendance(eng.id, 'ot')} className={`flex-1 py-2 rounded-lg text-xs font-bold border transition-all active:scale-95 ${status.type==='ot' ? 'bg-purple-500 text-white border-purple-600' : 'bg-white text-slate-500 border-slate-200'}`}>加班</button>}
+                                                        {(status.type === 'leave' || status.type === 'ot') && <button onClick={() => updateAttendance(eng.id, null)} className="px-3 rounded-lg border border-slate-200 text-slate-400 hover:bg-slate-100 active:scale-95"><Icons.RotateCcw size={14}/></button>}
+                                                    </div>
+                                                    {(status.type === 'leave' || status.type === 'ot') && <div className="flex items-center gap-2 bg-slate-50 p-2 rounded-lg border border-slate-100"><Icons.MessageSquare size={16} className="text-slate-400"/><input type="text" placeholder={status.type==='leave'?'請假原因...':'加班時數...'} className="bg-transparent w-full text-sm outline-none placeholder:text-slate-400 text-slate-700" value={status.note} onChange={(e) => updateAttendance(eng.id, status.type, e.target.value)}/></div>}
+                                                </div>
                                             </div>
                                         );
                                     })}
                                 </div>
                             </div>
-                        ))}
-                    </div>
+                        </div>
+                    )}
 
-                    <button onClick={handleAdd} className="fixed bottom-6 right-6 w-14 h-14 bg-blue-600 text-white rounded-full shadow-lg shadow-blue-600/30 flex items-center justify-center hover:bg-blue-700 hover:scale-105 transition-all active:scale-95 z-40">
-                        <Icons.Plus size={28} />
-                    </button>
+                    <button onClick={handleAdd} className="fixed bottom-6 right-6 w-14 h-14 bg-blue-600 text-white rounded-full shadow-lg shadow-blue-600/40 flex items-center justify-center hover:bg-blue-700 hover:scale-105 transition-all active:scale-95 z-50"><Icons.Plus size={28} /></button>
                 </div>
             );
         };
