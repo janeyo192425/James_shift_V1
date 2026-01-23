@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>James 排班系統 V19 (連線修復)</title>
+    <title>James 排班管理系統 V20</title>
     
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
@@ -35,6 +35,30 @@
     <div id="root"></div>
 
     <script type="text/babel">
+        // =================================================================
+        // ▼▼▼ V20 正確設定 (已填入您的亞洲區網址) ▼▼▼
+        const firebaseConfig = {
+            apiKey: "AIzaSyDl7ZHR7QIx1XBdn5Kmx6ctg1ARAz1VT7I",
+            authDomain: "james-shift.firebaseapp.com",
+            // ★★★ 關鍵修正：這是您的正確網址 ★★★
+            databaseURL: "https://james-shift-default-rtdb.asia-southeast1.firebasedatabase.app/",
+            projectId: "james-shift",
+            storageBucket: "james-shift.firebasestorage.app",
+            messagingSenderId: "718470976765",
+            appId: "1:718470976765:web:00616f7d695c362ad99a94"
+        };
+
+        // 初始化 Firebase
+        if (!firebase.apps.length) {
+            try {
+                firebase.initializeApp(firebaseConfig);
+            } catch (err) {
+                console.error("Firebase Init Error", err);
+            }
+        }
+        const db = firebase.database();
+        // =================================================================
+
         // --- 圖示組件 ---
         const Icon = ({ path, className, size = 20, onClick }) => (
             <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} onClick={onClick} style={{cursor: onClick ? 'pointer' : 'default'}}>{path}</svg>
@@ -80,15 +104,6 @@
         // =================================================================
 
         const EngineerShiftTracker = () => {
-            // --- Firebase Config 管理 (允許使用者手動輸入) ---
-            const [dbUrl, setDbUrl] = React.useState(() => {
-                return localStorage.getItem('james_db_url') || "https://james-shift-default-rtdb.firebaseio.com";
-            });
-            const [tempDbUrl, setTempDbUrl] = React.useState(dbUrl);
-            const [isConnected, setIsConnected] = React.useState(false);
-            const [dbInstance, setDbInstance] = React.useState(null);
-
-            // 狀態管理
             const [engineers, setEngineers] = React.useState([]);
             const [attendanceData, setAttendanceData] = React.useState({});
             const [loading, setLoading] = React.useState(true);
@@ -106,111 +121,85 @@
             const [selectedDateForCheck, setSelectedDateForCheck] = React.useState(null);
             const [isAttendanceUnlocked, setIsAttendanceUnlocked] = React.useState(false);
 
-            // 初始化 Firebase
+            // Firebase 監聽
             React.useEffect(() => {
-                const firebaseConfig = {
-                    apiKey: "AIzaSyDl7ZHR7QIx1XBdn5Kmx6ctg1ARAz1VT7I",
-                    authDomain: "james-shift.firebaseapp.com",
-                    projectId: "james-shift",
-                    storageBucket: "james-shift.firebasestorage.app",
-                    messagingSenderId: "718470976765",
-                    appId: "1:718470976765:web:00616f7d695c362ad99a94",
-                    databaseURL: dbUrl // 使用動態網址
-                };
-
-                // 防止重複初始化，若已存在則刪除舊的 (這是為了支援換網址)
-                if (firebase.apps.length) {
-                    firebase.app().delete().then(() => initApp(firebaseConfig));
-                } else {
-                    initApp(firebaseConfig);
-                }
-
-                function initApp(config) {
-                    try {
-                        const app = firebase.initializeApp(config);
-                        const database = firebase.database();
-                        setDbInstance(database);
-
-                        // 監聽連線狀態
-                        database.ref('.info/connected').on('value', (snap) => {
-                            setIsConnected(snap.val() === true);
-                        });
-
-                        // 監聽資料
-                        database.ref('engineers').on('value', (snapshot) => {
-                            const data = snapshot.val();
-                            setEngineers(data ? Object.values(data).filter(e => e && e.id) : []);
-                            setLoading(false);
-                        });
-
-                        database.ref('attendance').on('value', (snapshot) => {
-                            setAttendanceData(snapshot.val() || {});
-                        });
-
-                    } catch (e) {
-                        console.error("Firebase Init Error:", e);
-                        alert("Firebase 設定錯誤，請檢查網址");
+                const engRef = db.ref('engineers');
+                engRef.on('value', (snapshot) => {
+                    const data = snapshot.val();
+                    if (data) {
+                        setEngineers(Object.values(data).filter(e => e && e.id));
+                    } else {
+                        setEngineers([]);
                     }
-                }
-            }, [dbUrl]);
+                    setLoading(false);
+                });
 
-            // 自動上鎖
+                const attRef = db.ref('attendance');
+                attRef.on('value', (snapshot) => {
+                    const data = snapshot.val();
+                    setAttendanceData(data || {});
+                });
+
+                return () => {
+                    engRef.off();
+                    attRef.off();
+                };
+            }, []);
+
             React.useEffect(() => {
-                if (selectedDateForCheck) setIsAttendanceUnlocked(false);
+                if (selectedDateForCheck) {
+                    setIsAttendanceUnlocked(false);
+                }
             }, [selectedDateForCheck]);
 
-            const handleSaveUrl = () => {
-                localStorage.setItem('james_db_url', tempDbUrl);
-                setDbUrl(tempDbUrl);
-                alert("網址已更新，正在重新連線...");
-                window.location.reload(); // 簡單暴力重整以確保連線重置
-            };
-
             const handleInitDatabase = () => {
-                if (!dbInstance) return;
-                if(confirm('確定要寫入預設名單到資料庫嗎？')) {
+                if(confirm('資料庫是空的，要寫入預設 10 位人員名單嗎？')) {
                     const updates = {};
                     DEFAULT_DATA.forEach(eng => { updates['engineers/' + eng.id] = eng; });
-                    dbInstance.ref().update(updates)
-                      .then(() => { alert("初始化成功！"); setShowSettings(false); })
-                      .catch(err => alert("寫入失敗 (請檢查權限): " + err.message));
+                    db.ref().update(updates)
+                      .then(() => {
+                          alert("初始化成功！資料已寫入。");
+                          setShowSettings(false);
+                      })
+                      .catch(err => alert("寫入失敗，請檢查 Firebase 權限：" + err.message));
                 }
             };
 
             const handleAdd = () => {
-                if (!dbInstance) return;
                 const newId = Date.now();
                 const defaultDept = filterDept === 'all' ? '一課' : filterDept;
                 const defaultRole = filterRole === 'all' ? 'eng' : filterRole;
                 const newEng = { id: newId, name: '新人員', startDateStr: '', role: defaultRole, dept: defaultDept };
                 
-                dbInstance.ref('engineers/' + newId).set(newEng)
-                  .then(() => startEdit(newEng))
-                  .catch(err => alert("新增失敗: " + err.message));
+                db.ref('engineers/' + newId).set(newEng)
+                  .then(() => {
+                      startEdit(newEng);
+                  })
+                  .catch(err => alert("新增失敗：" + err.message));
             };
 
             const saveEdit = (id) => {
                 const { year, month, day, name, role, dept } = editForm;
                 const dateStr = `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-                dbInstance.ref('engineers/' + id).update({ id, name, role, dept, startDateStr: dateStr });
+                db.ref('engineers/' + id).update({ id, name, role, dept, startDateStr: dateStr });
                 setIsEditing(null);
             };
 
             const deleteEng = (id) => {
-                dbInstance.ref('engineers/' + id).remove();
+                db.ref('engineers/' + id).remove();
                 setIsEditing(null);
             };
 
             const updateAttendance = (engId, type, note) => {
-                if (!isAttendanceUnlocked || !dbInstance) return;
+                if (!isAttendanceUnlocked) return;
                 const dateKey = formatDateKey(selectedDateForCheck);
                 const path = `attendance/${dateKey}/${engId}`;
                 
                 if (type === null) {
-                    dbInstance.ref(path).remove();
+                    db.ref(path).remove();
                 } else {
                     const oldNote = attendanceData[dateKey]?.[engId]?.note || '';
-                    dbInstance.ref(path).set({ type, note: note !== undefined ? note : oldNote });
+                    db.ref(path).set({ type, note: note !== undefined ? note : oldNote });
                 }
             };
 
@@ -221,7 +210,7 @@
                 return new Date(y, m - 1, d);
             };
             const getShiftStatus = (baseDateStr, targetDate) => {
-                if (!baseDateStr) return null;
+                if (!baseDateStr) return { type: 'unknown', day: 0 };
                 const start = parseDateString(baseDateStr);
                 const target = new Date(targetDate);
                 target.setHours(0, 0, 0, 0); 
@@ -235,7 +224,14 @@
                 const dateKey = formatDateKey(date);
                 const base = getShiftStatus(eng.startDateStr, date);
                 const record = attendanceData[dateKey]?.[eng.id];
-                let result = { type: base.type, label: base.type === 'work' ? '上班' : '休假', note: '', isModified: false };
+                
+                let result = { 
+                    type: base.type, 
+                    label: base.type === 'work' ? '上班' : base.type === 'rest' ? '休假' : '未設定', 
+                    note: '', 
+                    isModified: false 
+                };
+
                 if (record) {
                     result.isModified = true;
                     result.note = record.note || '';
@@ -285,41 +281,19 @@
 
             return (
                 <div className="min-h-screen pb-28 max-w-md mx-auto relative">
-                    {/* Header */}
                     <div className="bg-white p-4 shadow-sm sticky top-0 z-30 border-b border-slate-100">
-                        {/* 連線狀態條 */}
-                        {!isConnected && (
-                            <div className="bg-red-50 text-red-600 text-xs py-1 px-2 mb-2 rounded flex items-center justify-between animate-pulse">
-                                <span>🔴 未連線 - 請檢查資料庫網址</span>
-                                <button onClick={() => setShowSettings(true)} className="underline font-bold">設定</button>
-                            </div>
-                        )}
-                        
                         <div className="flex justify-between items-center mb-3">
                             <h1 className="text-lg font-bold flex items-center gap-2 text-slate-800">
-                                <Icons.Users className="text-blue-600" /> James 排班
-                                {isConnected ? <span className="w-2 h-2 bg-green-500 rounded-full"></span> : <span className="w-2 h-2 bg-red-500 rounded-full"></span>}
+                                <Icons.Users className="text-blue-600" /> James 排班管理
                             </h1>
                             <div className="flex gap-2">
-                                {/* 設定選單 */}
                                 <div className="relative">
                                     <button onClick={() => setShowSettings(!showSettings)} className={`p-2 rounded-full transition-colors ${showSettings ? 'bg-blue-100 text-blue-600' : 'bg-slate-100 text-slate-600'}`}>
                                         <Icons.Settings size={16}/>
                                     </button>
                                     {showSettings && (
-                                        <div className="absolute right-0 top-10 bg-white shadow-xl border border-slate-200 rounded-xl p-3 w-64 z-50 animate-in fade-in zoom-in duration-200">
-                                            <p className="text-xs text-slate-400 mb-2 font-bold">資料庫設定</p>
-                                            <div className="mb-3">
-                                                <input 
-                                                    type="text" 
-                                                    value={tempDbUrl} 
-                                                    onChange={e => setTempDbUrl(e.target.value)}
-                                                    className="w-full text-xs border rounded p-1 mb-1 text-slate-600"
-                                                    placeholder="https://..."
-                                                />
-                                                <button onClick={handleSaveUrl} className="w-full bg-slate-800 text-white text-xs py-1 rounded">儲存並連線</button>
-                                            </div>
-                                            <hr className="my-2"/>
+                                        <div className="absolute right-0 top-10 bg-white shadow-xl border border-slate-200 rounded-xl p-2 w-48 z-50 animate-in fade-in zoom-in duration-200">
+                                            <p className="text-xs text-slate-400 mb-2 px-2">資料庫操作</p>
                                             <button onClick={handleInitDatabase} className="w-full text-left text-sm text-blue-600 hover:bg-blue-50 px-3 py-2 rounded-lg flex items-center gap-2">
                                                 <Icons.CloudUpload size={14}/> 寫入預設名單
                                             </button>
@@ -330,7 +304,6 @@
                             </div>
                         </div>
 
-                        {/* 篩選 */}
                         <div className="flex gap-2 mb-3">
                             <div className="flex-1 relative">
                                 <Icons.Search size={14} className="absolute left-3 top-2.5 text-slate-400"/>
@@ -358,13 +331,12 @@
                         </div>
                     </div>
 
-                    {/* Content */}
                     <div className="p-4 space-y-6">
                         {loading ? (
                             <div className="text-center py-20 text-slate-400 animate-pulse">正在連線到雲端...</div>
                         ) : engineers.length === 0 ? (
                             <div className="text-center py-10 flex flex-col items-center">
-                                <p className="text-slate-400 mb-4">目前沒有資料</p>
+                                <p className="text-slate-400 mb-4">資料庫目前是空的</p>
                                 <button onClick={handleInitDatabase} className="bg-blue-600 text-white px-6 py-3 rounded-xl shadow-lg flex items-center gap-2 animate-bounce">
                                     <Icons.CloudUpload size={20}/> 點擊此處寫入預設名單
                                 </button>
@@ -382,6 +354,7 @@
                                             if (todayStatus.type === 'rest') { TodayIcon = Icons.Coffee; todayColor = 'text-orange-400 bg-orange-50'; }
                                             if (todayStatus.type === 'leave') { TodayIcon = Icons.AlertCircle; todayColor = 'text-red-500 bg-red-50'; }
                                             if (todayStatus.type === 'ot') { TodayIcon = Icons.Flame; todayColor = 'text-purple-500 bg-purple-50'; }
+                                            if (todayStatus.type === 'unknown') { TodayIcon = Icons.Check; todayColor = 'text-slate-400 bg-slate-100'; }
 
                                             if (isEditing === eng.id) {
                                                 return <div key={eng.id} className="bg-white p-4 rounded-2xl shadow-xl border-2 border-blue-500 text-sm">
