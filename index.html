@@ -3,9 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>James 排班管理系統 V17</title>
+    <title>James 排班管理系統 V18</title>
     
-    <!-- 防止快取指令 -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
@@ -30,8 +29,6 @@
         .tab-inactive { background-color: white; color: #64748b; border: 1px solid #e2e8f0; }
         .status-box { transition: all 0.2s; }
         .status-box:active { transform: scale(0.95); }
-        /* 鎖定時的按鈕樣式 */
-        .locked-btn { opacity: 0.5; pointer-events: none; filter: grayscale(100%); }
     </style>
 </head>
 <body>
@@ -39,18 +36,25 @@
 
     <script type="text/babel">
         // =================================================================
-        // ▼▼▼ 您的 Firebase Config (已填入) ▼▼▼
+        // ▼▼▼ James 的 Firebase Config (已修正，補上 databaseURL) ▼▼▼
         const firebaseConfig = {
             apiKey: "AIzaSyDl7ZHR7QIx1XBdn5Kmx6ctg1ARAz1VT7I",
             authDomain: "james-shift.firebaseapp.com",
+            // ★ 我幫您補上了這一行，程式才能連線！
+            databaseURL: "https://james-shift-default-rtdb.firebaseio.com", 
             projectId: "james-shift",
             storageBucket: "james-shift.firebasestorage.app",
             messagingSenderId: "718470976765",
             appId: "1:718470976765:web:00616f7d695c362ad99a94"
         };
 
+        // 初始化 Firebase (防止重複初始化報錯)
         if (!firebase.apps.length) {
-            firebase.initializeApp(firebaseConfig);
+            try {
+                firebase.initializeApp(firebaseConfig);
+            } catch (err) {
+                console.error("Firebase Init Error", err);
+            }
         }
         const db = firebase.database();
         // =================================================================
@@ -78,22 +82,23 @@
             Filter: (p) => <Icon {...p} path={<><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></>} />,
             Lock: (p) => <Icon {...p} path={<><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></>} />,
             Unlock: (p) => <Icon {...p} path={<><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path></>} />,
-            CloudUpload: (p) => <Icon {...p} path={<><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></>} />
+            CloudUpload: (p) => <Icon {...p} path={<><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></>} />,
+            Settings: (p) => <Icon {...p} path={<><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></>} />
         };
 
         // =================================================================
         // ▼▼▼ 預設名單 (10人) ▼▼▼
         const DEFAULT_DATA = [
-            { id: 1, name: '葉貞成', startDateStr: '2026-01-18', role: 'eng', dept: '防焊無塵室' },
-            { id: 2, name: '林健業', startDateStr: '2026-01-19', role: 'eng', dept: '防焊外場' },
+            { id: 1, name: '葉貞成', startDateStr: '2026-01-18', role: 'eng', dept: '防銲無塵室' },
+            { id: 2, name: '林健業', startDateStr: '2026-01-19', role: 'eng', dept: '防銲外場' },
             { id: 3, name: '凌賜恩', startDateStr: '2026-01-21', role: 'eng', dept: '表面處理' },
             { id: 4, name: '黃志丰', startDateStr: '2026-01-21', role: 'eng', dept: '量測車間' },
-            { id: 5, name: '陳信男', startDateStr: '2026-01-19', role: 'op', dept: '防焊無塵室' },
-            { id: 6, name: '蔡逸凡', startDateStr: '2026-01-18', role: 'op', dept: '防焊無塵室' },
-            { id: 7, name: '邱正偉', startDateStr: '2026-01-19', role: 'op', dept: '防焊外場' },
+            { id: 5, name: '陳信男', startDateStr: '2026-01-19', role: 'op', dept: '防銲無塵室' },
+            { id: 6, name: '蔡逸凡', startDateStr: '2026-01-18', role: 'op', dept: '防銲無塵室' },
+            { id: 7, name: '邱正偉', startDateStr: '2026-01-19', role: 'op', dept: '防銲外場' },
             { id: 8, name: '蔡宗翰', startDateStr: '2026-01-20', role: 'op', dept: '表面處理' },
             { id: 9, name: '陳婕妮', startDateStr: '2026-01-18', role: 'op', dept: '量測車間' },
-            { id: 10, name: '小明(產學)', startDateStr: '2026-01-18', role: 'student', dept: '產學生' },
+            { id: 10, name: '小明(產學)', startDateStr: '2026-01-18', role: 'student', dept: '實習組' },
         ];
         // =================================================================
 
@@ -107,6 +112,7 @@
             const [filterRole, setFilterRole] = React.useState('eng');
             const [searchText, setSearchText] = React.useState('');
             const [filterDept, setFilterDept] = React.useState('all');
+            const [showSettings, setShowSettings] = React.useState(false); // 控制設定選單
             
             const [isEditing, setIsEditing] = React.useState(null);
             const [deleteConfirmId, setDeleteConfirmId] = React.useState(null);
@@ -147,10 +153,15 @@
             }, [selectedDateForCheck]);
 
             const handleInitDatabase = () => {
-                if(confirm('資料庫是空的，要寫入預設 10 位人員名單嗎？')) {
+                if(confirm('警告：確定要寫入預設 10 位人員名單嗎？\n(這將會新增資料到您的資料庫)')) {
                     const updates = {};
                     DEFAULT_DATA.forEach(eng => { updates['engineers/' + eng.id] = eng; });
-                    db.ref().update(updates);
+                    db.ref().update(updates)
+                      .then(() => {
+                          alert("初始化成功！資料已寫入。");
+                          setShowSettings(false);
+                      })
+                      .catch(err => alert("寫入失敗，請檢查 Firebase 權限或網址：" + err.message));
                 }
             };
 
@@ -167,7 +178,7 @@
                   .then(() => {
                       startEdit(newEng);
                   })
-                  .catch(err => alert("新增失敗，請檢查網路：" + err.message));
+                  .catch(err => alert("新增失敗，請檢查網路或金鑰：" + err.message));
             };
 
             const saveEdit = (id) => {
@@ -272,7 +283,23 @@
                             <h1 className="text-lg font-bold flex items-center gap-2 text-slate-800">
                                 <Icons.Users className="text-blue-600" /> James 排班管理
                             </h1>
-                            <button onClick={() => setViewDate(new Date())} className="text-xs flex items-center gap-1 bg-slate-100 px-3 py-1.5 rounded-full text-slate-600 font-medium active:scale-95 transition-transform"><Icons.RotateCcw size={12}/> 今天</button>
+                            <div className="flex gap-2">
+                                {/* 設定選單按鈕 */}
+                                <div className="relative">
+                                    <button onClick={() => setShowSettings(!showSettings)} className={`p-2 rounded-full transition-colors ${showSettings ? 'bg-blue-100 text-blue-600' : 'bg-slate-100 text-slate-600'}`}>
+                                        <Icons.Settings size={16}/>
+                                    </button>
+                                    {showSettings && (
+                                        <div className="absolute right-0 top-10 bg-white shadow-xl border border-slate-200 rounded-xl p-2 w-48 z-50 animate-in fade-in zoom-in duration-200">
+                                            <p className="text-xs text-slate-400 mb-2 px-2">資料庫操作</p>
+                                            <button onClick={handleInitDatabase} className="w-full text-left text-sm text-blue-600 hover:bg-blue-50 px-3 py-2 rounded-lg flex items-center gap-2">
+                                                <Icons.CloudUpload size={14}/> 寫入預設名單
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                                <button onClick={() => setViewDate(new Date())} className="text-xs flex items-center gap-1 bg-slate-100 px-3 py-1.5 rounded-full text-slate-600 font-medium active:scale-95 transition-transform"><Icons.RotateCcw size={12}/> 今天</button>
+                            </div>
                         </div>
 
                         {/* 篩選 */}
@@ -311,7 +338,7 @@
                             <div className="text-center py-10 flex flex-col items-center">
                                 <p className="text-slate-400 mb-4">資料庫目前是空的</p>
                                 <button onClick={handleInitDatabase} className="bg-blue-600 text-white px-6 py-3 rounded-xl shadow-lg flex items-center gap-2 animate-bounce">
-                                    <Icons.CloudUpload size={20}/> 初始化資料庫 (寫入名單)
+                                    <Icons.CloudUpload size={20}/> 點擊此處寫入預設名單
                                 </button>
                             </div>
                         ) : displayDepts.length === 0 ? (
@@ -380,7 +407,6 @@
                         )}
                     </div>
 
-                    {/* 點名 Modal */}
                     {selectedDateForCheck && (
                         <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm animate-in fade-in duration-200 p-0 sm:p-4">
                             <div className="bg-white w-full max-w-lg sm:rounded-2xl rounded-t-2xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col animate-in slide-in-from-bottom duration-300">
@@ -415,7 +441,6 @@
                                                     </div>
                                                     <div className={`px-2 py-1 rounded-lg text-xs font-bold flex items-center gap-1 shadow-sm ${status.type==='work'?'bg-emerald-100 text-emerald-600':status.type==='leave'?'bg-red-100 text-red-600':status.type==='ot'?'bg-purple-100 text-purple-600':'bg-orange-100 text-orange-400'}`}>{status.label}</div>
                                                 </div>
-                                                {/* 鎖定控制區 */}
                                                 <div className={`transition-all duration-300 ${!isAttendanceUnlocked ? 'opacity-40 pointer-events-none grayscale' : 'opacity-100'}`}>
                                                     <div className="flex gap-2 mb-3">
                                                         <button onClick={() => updateAttendance(eng.id, isRestDay ? null : 'work', '')} className={`flex-1 py-2 rounded-lg text-xs font-bold border transition-all active:scale-95 ${status.type==='work' && !isRestDay ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-white text-slate-500 border-slate-200'}`}>正常</button>
