@@ -3,28 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>James 排班管理系統 V35</title>
+    <title>James 排班管理系統 V36</title>
     
+    <!-- 防止快取 -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    
-    <!-- 錯誤顯示區 (若白屏會顯示此處) -->
-    <div id="error-msg" style="display:none; padding:20px; background:#fee2e2; color:#b91c1c; border:1px solid red; margin:10px; border-radius:8px; z-index:99999; position:relative;">
-        <h3>⚠️ 系統發生錯誤</h3>
-        <p id="error-text"></p>
-        <button onclick="location.reload()" style="margin-top:10px; padding:5px 10px; border:1px solid #b91c1c; background:white; color:#b91c1c; border-radius:4px;">重新整理</button>
-    </div>
-
-    <!-- 全局錯誤攔截 -->
-    <script>
-        window.onerror = function(msg, url, line, col, error) {
-            document.getElementById('error-msg').style.display = 'block';
-            document.getElementById('error-text').innerText = msg + " (Line: " + line + ")";
-            return false;
-        };
-    </script>
     
     <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
@@ -65,20 +50,10 @@
             appId: "1:718470976765:web:00616f7d695c362ad99a94"
         };
 
-        // 安全初始化
-        let db = null;
-        try {
-            if (typeof firebase !== 'undefined' && firebase.apps) {
-                if (!firebase.apps.length) {
-                    firebase.initializeApp(firebaseConfig);
-                }
-                db = firebase.database();
-            } else {
-                console.error("Firebase SDK 未加載");
-            }
-        } catch (e) {
-            console.error("Firebase 初始化錯誤:", e);
+        if (!firebase.apps.length) {
+            try { firebase.initializeApp(firebaseConfig); } catch (err) {}
         }
+        const db = firebase.database();
         // =================================================================
 
         const Icon = ({ path, className, size = 20, onClick }) => (
@@ -106,10 +81,10 @@
             CloudUpload: (p) => <Icon {...p} path={<><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></>} />,
             Settings: (p) => <Icon {...p} path={<><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></>} />,
             Download: (p) => <Icon {...p} path={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></>} />,
-            Grid: (p) => <Icon {...p} path={<><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></>} />
+            Grid: (p) => <Icon {...p} path={<><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></>} />,
+            FileText: (p) => <Icon {...p} path={<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></>} />
         };
 
-        // 部門常數與排序
         const DEPARTMENTS = [
             { name: "防焊無塵室", defaultShift: "4_on_2_off" },
             { name: "防焊外場", defaultShift: "4_on_2_off" },
@@ -120,14 +95,8 @@
             { name: "產學生", defaultShift: "regular_day" }
         ];
 
-        // 職位權重 (數值越小排越前)
-        const ROLE_ORDER = {
-            'eng': 1,     // 工程師
-            'op': 2,      // 員級
-            'student': 3  // 產學生
-        };
+        const ROLE_ORDER = { 'eng': 1, 'op': 2, 'student': 3 };
 
-        // V32 預設名單
         const DEFAULT_DATA = [
             { id: 101, name: "葉貞成", role: "eng", dept: "防焊無塵室", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "", onboardDateStr: "2026-01-01" },
             { id: 102, name: "蔡逸凡", role: "op", dept: "防焊無塵室", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "", onboardDateStr: "2026-01-01" },
@@ -237,6 +206,7 @@
                     db.ref().update(updates).then(() => { 
                         alert("初始化成功！資料已寫入。"); 
                         setShowSettings(false);
+                        setHasInitialized(true); 
                     });
                 }
             };
@@ -337,8 +307,8 @@
                 setExportStartDate(todayStr); setExportEndDate(todayStr); setShowExportModal(true);
             };
 
-            // V35: 修正 allDepts 錯誤 & HTML Table Export
-            const confirmExportMatrix = () => {
+            // V36: 新增 CSV 匯出功能 (手機友善)
+            const confirmExportMatrixCSV = () => {
                 if (!exportStartDate || !exportEndDate) return alert("請選擇日期區間");
 
                 const start = new Date(exportStartDate);
@@ -353,7 +323,6 @@
                 const dayNames = ['日','一','二','三','四','五','六'];
                 const deptOrder = DEPARTMENTS.reduce((acc, curr, idx) => ({ ...acc, [curr.name]: idx }), {});
                 
-                // 強制排序
                 const sortedEngineers = [...engineers].sort((a, b) => {
                     const deptA = deptOrder[a.dept] || 99;
                     const deptB = deptOrder[b.dept] || 99;
@@ -364,7 +333,69 @@
                     return a.name.localeCompare(b.name);
                 });
 
-                // HTML 表格內容
+                // CSV Header Row 1: Dates
+                let csvContent = "\uFEFF,,,"; // BOM for Excel + 3 empty cells
+                dates.forEach(d => {
+                    csvContent += `,${d.getMonth()+1}/${d.getDate()}`;
+                });
+                csvContent += "\n";
+
+                // CSV Header Row 2: Days
+                csvContent += "部門,職位,姓名";
+                dates.forEach(d => {
+                    csvContent += `,${dayNames[d.getDay()]}`;
+                });
+                csvContent += "\n";
+
+                // Data Rows
+                sortedEngineers.forEach(eng => {
+                    let roleName = eng.role === 'eng' ? '工程師' : eng.role === 'op' ? '員級' : '產學生';
+                    csvContent += `${eng.dept},${roleName},${eng.name}`;
+                    
+                    dates.forEach(d => {
+                        const status = getFinalStatus(eng, d);
+                        let text = status.label;
+                        if (status.type === 'not_joined') text = "-";
+                        // CSV 純文字，無顏色
+                        csvContent += `,${text}`;
+                    });
+                    csvContent += "\n";
+                });
+
+                const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(blob);
+                link.download = `排班表_CSV_${exportStartDate}_to_${exportEndDate}.csv`;
+                document.body.appendChild(link); link.click(); document.body.removeChild(link);
+                setShowExportModal(false);
+            };
+
+            // V36: Excel 匯出 (HTML Table, 電腦推薦)
+            const confirmExportMatrixExcel = () => {
+                if (!exportStartDate || !exportEndDate) return alert("請選擇日期區間");
+
+                const start = new Date(exportStartDate);
+                const end = new Date(exportEndDate);
+                let dates = [];
+                let curr = new Date(start);
+                while (curr <= end) {
+                    dates.push(new Date(curr));
+                    curr.setDate(curr.getDate() + 1);
+                }
+
+                const dayNames = ['日','一','二','三','四','五','六'];
+                const deptOrder = DEPARTMENTS.reduce((acc, curr, idx) => ({ ...acc, [curr.name]: idx }), {});
+                
+                const sortedEngineers = [...engineers].sort((a, b) => {
+                    const deptA = deptOrder[a.dept] || 99;
+                    const deptB = deptOrder[b.dept] || 99;
+                    if (deptA !== deptB) return deptA - deptB;
+                    const roleA = ROLE_ORDER[a.role] || 99;
+                    const roleB = ROLE_ORDER[b.role] || 99;
+                    if (roleA !== roleB) return roleA - roleB;
+                    return a.name.localeCompare(b.name);
+                });
+
                 let html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
                 <head><meta charset="UTF-8"></head><body><table border="1">`;
                 
@@ -380,14 +411,12 @@
                         let bg = "#ffffff";
                         let text = status.label;
 
-                        if (status.type === 'work') { bg = "#d1fae5"; text = "🟢正常"; }
-                        else if (status.type === 'rest') { bg = "#ffedd5"; text = "🟠休假"; }
-                        else if (status.type === 'leave') { bg = "#fee2e2"; text = "🔴請假"; }
-                        else if (status.type === 'ot') { bg = "#f3e8ff"; text = "🟣加班"; }
+                        if (status.type === 'work') { bg = "#d1fae5"; text = "正常"; } // 改為文字
+                        else if (status.type === 'rest') { bg = "#ffedd5"; text = "休假"; }
+                        else if (status.type === 'leave') { bg = "#fee2e2"; text = "請假"; }
+                        else if (status.type === 'ot') { bg = "#f3e8ff"; text = "加班"; }
                         else if (status.type === 'not_joined') { bg = "#f1f5f9"; text = "-"; }
-
-                        // 產學生排休特殊處理
-                        if (eng.role === 'student' && status.type === 'rest' && status.isModified) text = "🟠排休";
+                        if (eng.role === 'student' && status.type === 'rest' && status.isModified) text = "排休";
 
                         html += `<td style="background-color:${bg}; mso-number-format:'@';">${text}</td>`;
                     });
@@ -398,7 +427,7 @@
                 const blob = new Blob([html], { type: "application/vnd.ms-excel" });
                 const link = document.createElement("a");
                 link.href = URL.createObjectURL(blob);
-                link.download = `排班表_${exportStartDate}_to_${exportEndDate}.xls`;
+                link.download = `排班表_彩色_${exportStartDate}_to_${exportEndDate}.xls`;
                 document.body.appendChild(link); link.click(); document.body.removeChild(link);
                 setShowExportModal(false);
             };
@@ -406,8 +435,6 @@
             const confirmExportList = () => {
                 if (!exportStartDate || !exportEndDate) return alert("請選擇日期區間");
                 let csvContent = "\uFEFF姓名,職位,部門,日期,班別,狀態,備註\n";
-                
-                // 強制排序
                 const deptOrder = DEPARTMENTS.reduce((acc, curr, idx) => ({ ...acc, [curr.name]: idx }), {});
                 const sortedEngineers = [...engineers].sort((a, b) => {
                     const deptA = deptOrder[a.dept] || 99;
@@ -418,7 +445,6 @@
                     if (roleA !== roleB) return roleA - roleB;
                     return a.name.localeCompare(b.name);
                 });
-
                 const targetEngineers = sortedEngineers.filter(e => {
                     const roleMatch = filterRole === 'all' || e.role === filterRole;
                     const deptMatch = filterDept === 'all' || e.dept === filterDept;
@@ -511,7 +537,7 @@
             const weekRangeStr = `${weekDays[0].getMonth()+1}/${weekDays[0].getDate()} ~ ${weekDays[6].getMonth()+1}/${weekDays[6].getDate()}`;
             const isToday = (d) => d.getDate() === today.getDate() && d.getMonth() === today.getMonth() && d.getFullYear() === today.getFullYear();
             
-            // 強制排序：部門 -> 職位 -> 姓名 (確保畫面跟報表一致)
+            // 強制排序
             const deptOrder = DEPARTMENTS.reduce((acc, curr, idx) => ({ ...acc, [curr.name]: idx }), {});
             const sortedEngineers = [...engineers].sort((a, b) => {
                 const deptA = deptOrder[a.dept] || 99;
@@ -523,7 +549,10 @@
                 return a.name.localeCompare(b.name);
             });
 
-            // 篩選 (使用已排序名單)
+            // 修正：allDepts 定義
+            const allDepts = DEPARTMENTS.map(d => d.name);
+
+            // 篩選
             const filteredData = sortedEngineers.filter(e => {
                 const roleMatch = filterRole === 'all' || e.role === filterRole;
                 const deptMatch = filterDept === 'all' || e.dept === filterDept;
@@ -531,9 +560,7 @@
                 return roleMatch && deptMatch && searchMatch;
             });
             
-            // 修正：allDepts 定義
-            const allDepts = DEPARTMENTS.map(d => d.name);
-            
+            // 顯示部門 (使用篩選後結果)
             const displayDepts = [...new Set(filteredData.map(e => e.dept))].sort((a, b) => {
                 return (deptOrder[a] || 99) - (deptOrder[b] || 99);
             });
@@ -547,9 +574,8 @@
                     {/* Header */}
                     <div className="bg-white p-4 shadow-sm sticky top-0 z-30 border-b border-slate-100">
                         <div className="flex justify-between items-center mb-3">
-                            <h1 className="text-lg font-bold flex items-center gap-2 text-slate-800"><Icons.Users className="text-blue-600" /> James 排班 V35</h1>
+                            <h1 className="text-lg font-bold flex items-center gap-2 text-slate-800"><Icons.Users className="text-blue-600" /> James 排班 V36</h1>
                             <div className="flex gap-2">
-                                <button onClick={handleExportClick} className="p-2 rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-100"><Icons.Download size={16}/></button>
                                 {/* 齒輪: 只有在未按過寫入預設名單時才顯示 */}
                                 {!hasInitialized && (
                                     <div className="relative">
@@ -557,6 +583,8 @@
                                         {showSettings && (<div className="absolute right-0 top-10 bg-white shadow-xl border border-slate-200 rounded-xl p-2 w-48 z-50 animate-in fade-in zoom-in duration-200"><button onClick={handleInitDatabase} className="w-full text-left text-sm text-blue-600 hover:bg-blue-50 px-3 py-2 rounded-lg flex items-center gap-2 mb-1"><Icons.CloudUpload size={14}/> 寫入預設名單</button></div>)}
                                     </div>
                                 )}
+                                {/* 匯出按鈕 */}
+                                <button onClick={handleExportClick} className="p-2 rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-100"><Icons.Download size={16}/></button>
                                 <button onClick={() => setViewDate(new Date())} className="text-xs flex items-center gap-1 bg-slate-100 px-3 py-1.5 rounded-full text-slate-600 font-medium active:scale-95 transition-transform"><Icons.RotateCcw size={12}/> 今天</button>
                             </div>
                         </div>
@@ -626,7 +654,8 @@
                                 <div><label className="text-xs text-slate-400 block mb-1">結束日期</label><input type="date" value={exportEndDate} onChange={e=>setExportEndDate(e.target.value)} className="w-full p-2 border rounded-lg"/></div>
                                 <div className="flex flex-col gap-2 pt-2">
                                     <button onClick={confirmExportList} className="w-full bg-slate-100 text-slate-600 py-3 rounded-xl font-bold border border-slate-200 hover:bg-slate-200 flex items-center justify-center gap-2"><Icons.Download size={16}/> 下載明細 (CSV)</button>
-                                    <button onClick={confirmExportMatrix} className="w-full bg-emerald-500 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-emerald-600 flex items-center justify-center gap-2"><Icons.Grid size={16}/> 下載排班表 (Excel彩色)</button>
+                                    <button onClick={confirmExportMatrixCSV} className="w-full bg-slate-100 text-slate-600 py-3 rounded-xl font-bold border border-slate-200 hover:bg-slate-200 flex items-center justify-center gap-2"><Icons.Grid size={16}/> 下載排班表 (CSV 手機版)</button>
+                                    <button onClick={confirmExportMatrixExcel} className="w-full bg-emerald-500 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-emerald-600 flex items-center justify-center gap-2"><Icons.Grid size={16}/> 下載排班表 (Excel 彩色 - 電腦推薦)</button>
                                     <button onClick={()=>setShowExportModal(false)} className="w-full text-slate-400 py-2 text-sm underline hover:text-slate-600">取消</button>
                                 </div>
                             </div>
