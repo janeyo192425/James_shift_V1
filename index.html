@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>James 排班管理系統 V26</title>
+    <title>James 排班管理系統 V27</title>
     
+    <!-- 防止快取 -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
@@ -29,7 +30,6 @@
         .tab-inactive { background-color: white; color: #64748b; border: 1px solid #e2e8f0; }
         .status-box { transition: all 0.2s; }
         .status-box:active { transform: scale(0.95); }
-        /* 確保 Modal 在最上層，修復日期無法點選問題 */
         .modal-z-index { z-index: 9999 !important; }
     </style>
 </head>
@@ -82,51 +82,62 @@
             Download: (p) => <Icon {...p} path={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></>} />
         };
 
-        // 部門常數設定
         const DEPARTMENTS = [
             { name: "防銲無塵室", defaultShift: "4_on_2_off" },
             { name: "防銲外場", defaultShift: "4_on_2_off" },
             { name: "表面處理", defaultShift: "4_on_2_off" },
             { name: "量測車間", defaultShift: "4_on_2_off" },
             { name: "支援課", defaultShift: "regular_day" },
-            { name: "實習組", defaultShift: "regular_day" } // 產學用
+            { name: "實習組", defaultShift: "regular_day" }
         ];
 
-        // 預設名單 (已修正：支援組->支援課，備註清空，班表鎖定)
+        // ▼▼▼ V27 預設名單 (備註全空) ▼▼▼
         const DEFAULT_DATA = [
-            { id: 101, name: "葉貞成", role: "eng", dept: "防銲無塵室", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "08:00-20:00" },
-            { id: 102, name: "蔡逸凡", role: "op", dept: "防銲無塵室", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "08:00-20:00" },
-            { id: 103, name: "蔡宏嶸", role: "op", dept: "防銲無塵室", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "08:00-20:00" },
-            { id: 104, name: "陳信男", role: "op", dept: "防銲無塵室", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "08:00-20:00" },
-            { id: 105, name: "陳倚祈", role: "op", dept: "防銲無塵室", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "08:00-20:00" },
-            { id: 106, name: "林健業", role: "eng", dept: "防銲外場", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "08:00-20:00" },
-            { id: 107, name: "邱正偉", role: "op", dept: "防銲外場", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "08:00-20:00" },
-            { id: 108, name: "朱杞薏", role: "op", dept: "防銲外場", shiftType: "4_on_2_off", startDateStr: "2026-01-19", defaultTimeNote: "08:00-20:00" },
-            { id: 109, name: "郭泳霈", role: "op", dept: "防銲外場", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "08:00-20:00" },
-            // 修正為支援課
-            { id: 110, name: "柳家齊", role: "op", dept: "支援課", shiftType: "regular_day", startDateStr: "2026-01-01", defaultTimeNote: "08:30-17:30" },
+            { id: 101, name: "葉貞成", role: "eng", dept: "防銲無塵室", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "" },
+            { id: 102, name: "蔡逸凡", role: "op", dept: "防銲無塵室", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "" },
+            { id: 103, name: "蔡宏嶸", role: "op", dept: "防銲無塵室", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "", note: "" },
+            { id: 104, name: "陳信男", role: "op", dept: "防銲無塵室", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "" },
+            { id: 105, name: "陳倚祈", role: "op", dept: "防銲無塵室", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "", note: "" },
+            { id: 106, name: "林健業", role: "eng", dept: "防銲外場", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "" },
+            { id: 107, name: "邱正偉", role: "op", dept: "防銲外場", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "" },
+            { id: 108, name: "朱杞薏", role: "op", dept: "防銲外場", shiftType: "4_on_2_off", startDateStr: "2026-01-19", defaultTimeNote: "" },
+            { id: 109, name: "郭泳霈", role: "op", dept: "防銲外場", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "", note: "" },
+            { id: 110, name: "柳家齊", role: "op", dept: "防銲管理", shiftType: "regular_day", startDateStr: "2026-01-01", defaultTimeNote: "" },
             
-            { id: 111, name: "阮英俊", role: "student", dept: "防銲外場", shiftType: "regular_day", startDateStr: "2026-01-01", defaultTimeNote: "08:00-17:00" },
-            { id: 112, name: "江俊雄", role: "student", dept: "防銲外場", shiftType: "regular_day", startDateStr: "2026-01-01", defaultTimeNote: "08:00-17:00" },
-            { id: 113, name: "盧文海", role: "student", dept: "防銲外場", shiftType: "regular_day", startDateStr: "2026-01-01", defaultTimeNote: "08:00-17:00" },
-            { id: 114, name: "馬氏紅映", role: "student", dept: "防銲無塵室", shiftType: "regular_day", startDateStr: "2026-01-01", defaultTimeNote: "08:00-17:00" },
+            { id: 111, name: "阮英俊", role: "student", dept: "防銲外場", shiftType: "regular_day", startDateStr: "2026-01-01", defaultTimeNote: "" },
+            { id: 112, name: "江俊雄", role: "student", dept: "防銲外場", shiftType: "regular_day", startDateStr: "2026-01-01", defaultTimeNote: "" },
+            { id: 113, name: "盧文海", role: "student", dept: "防銲外場", shiftType: "regular_day", startDateStr: "2026-01-01", defaultTimeNote: "" },
+            { id: 114, name: "馬氏紅映", role: "student", dept: "防銲無塵室", shiftType: "regular_day", startDateStr: "2026-01-01", defaultTimeNote: "" },
             
-            { id: 201, name: "凌賜恩", role: "eng", dept: "表面處理", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "08:00-20:00" },
-            { id: 202, name: "黃志丰", role: "eng", dept: "表面處理", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "08:00-20:00" },
-            { id: 203, name: "蔡宗翰", role: "op", dept: "表面處理", shiftType: "4_on_2_off", startDateStr: "2026-01-19", defaultTimeNote: "08:00-20:00" },
-            { id: 204, name: "蘇敏漢", role: "op", dept: "表面處理", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "08:00-20:00" },
-            { id: 205, name: "蕭仲超", role: "op", dept: "表面處理", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "08:00-20:00" },
-            { id: 206, name: "陳婕妮", role: "op", dept: "量測車間", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "08:00-20:00" },
-            { id: 207, name: "林俊佑", role: "op", dept: "表面處理", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "08:00-20:00" },
+            { id: 201, name: "凌賜恩", role: "eng", dept: "表面處理", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "" },
+            { id: 202, name: "黃志丰", role: "eng", dept: "表面處理", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "", note: "" },
+            { id: 203, name: "蔡宗翰", role: "op", dept: "表面處理", shiftType: "4_on_2_off", startDateStr: "2026-01-19", defaultTimeNote: "" },
+            { id: 204, name: "蘇敏漢", role: "op", dept: "表面處理", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "", note: "" },
+            { id: 205, name: "蕭仲超", role: "op", dept: "表面處理", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "", note: "" },
+            { id: 206, name: "陳婕妮", role: "op", dept: "量測車間", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "" },
+            { id: 207, name: "林俊佑", role: "op", dept: "表面處理", shiftType: "4_on_2_off", startDateStr: "2026-01-18", defaultTimeNote: "", note: "" },
             
-            { id: 208, name: "阮芳南", role: "student", dept: "量測車間", shiftType: "regular_day", startDateStr: "2026-01-01", defaultTimeNote: "08:00-17:00" },
-            { id: 209, name: "蘇鑽輪", role: "student", dept: "表面處理", shiftType: "regular_day", startDateStr: "2026-01-01", defaultTimeNote: "08:00-17:00" },
+            { id: 208, name: "阮芳南", role: "student", dept: "量測車間", shiftType: "regular_day", startDateStr: "2026-01-01", defaultTimeNote: "" },
+            { id: 209, name: "蘇鑽輪", role: "student", dept: "表面處理", shiftType: "regular_day", startDateStr: "2026-01-01", defaultTimeNote: "" },
             
-            // 修正為支援課
-            { id: 301, name: "李紹箕", role: "eng", dept: "支援課", shiftType: "regular_day", startDateStr: "2026-01-01", defaultTimeNote: "08:30-17:30" },
-            { id: 302, name: "林哲群", role: "op", dept: "支援課", shiftType: "regular_day", startDateStr: "2026-01-01", defaultTimeNote: "08:30-17:30" },
-            { id: 303, name: "朱翠麗", role: "student", dept: "支援課", shiftType: "regular_day", startDateStr: "2026-01-01", defaultTimeNote: "08:00-17:00" }
+            { id: 301, name: "李紹箕", role: "eng", dept: "支援課", shiftType: "regular_day", startDateStr: "2026-01-01", defaultTimeNote: "", note: "" },
+            { id: 302, name: "林哲群", role: "op", dept: "支援課", shiftType: "regular_day", startDateStr: "2026-01-01", defaultTimeNote: "", note: "" },
+            { id: 303, name: "朱翠麗", role: "student", dept: "支援課", shiftType: "regular_day", startDateStr: "2026-01-01", defaultTimeNote: "" }
         ];
+
+        const deptMap = {
+            "solder_mask_cleanroom": "防銲無塵室",
+            "solder_mask_outside": "防銲外場",
+            "solder_mask_admin": "防銲管理",
+            "surface_treatment": "表面處理",
+            "measure_room": "量測車間",
+            "support": "支援課"
+        };
+
+        const PROCESSED_DATA = DEFAULT_DATA.map(item => ({
+            ...item,
+            dept: deptMap[item.dept] || item.dept
+        }));
 
         const EngineerShiftTracker = () => {
             const [engineers, setEngineers] = React.useState([]);
@@ -142,26 +153,16 @@
             
             const [isEditing, setIsEditing] = React.useState(null);
             const [deleteConfirmId, setDeleteConfirmId] = React.useState(null);
-            
-            // 表單狀態
-            const [addForm, setAddForm] = React.useState({ 
-                name: '', role: 'eng', dept: '防銲無塵室', 
-                year: 2026, month: 1, day: 1, isAdding: false 
-            });
-            const [editForm, setEditForm] = React.useState({ 
-                name: '', role: 'eng', dept: '', 
-                year: 2026, month: 1, day: 1 
-            });
-
+            const [addForm, setAddForm] = React.useState({ name: '', role: 'eng', dept: '防銲無塵室', year: 2026, month: 1, day: 1, isAdding: false });
+            const [editForm, setEditForm] = React.useState({ name: '', role: 'eng', dept: '', year: 2026, month: 1, day: 1 });
             const [selectedDateForCheck, setSelectedDateForCheck] = React.useState(null);
             const [isAttendanceUnlocked, setIsAttendanceUnlocked] = React.useState(false);
 
-            // 匯出報表 State
+            // 匯出
             const [showExportModal, setShowExportModal] = React.useState(false);
             const [exportStartDate, setExportStartDate] = React.useState('');
             const [exportEndDate, setExportEndDate] = React.useState('');
 
-            // Firebase 監聽
             React.useEffect(() => {
                 const engRef = db.ref('engineers');
                 engRef.on('value', (snapshot) => {
@@ -192,73 +193,45 @@
             const handleInitDatabase = () => {
                 if(confirm('警告：確定要寫入預設名單嗎？\n這將會覆蓋資料庫中的舊資料。')) {
                     const updates = {};
-                    DEFAULT_DATA.forEach(eng => { updates['engineers/' + eng.id] = eng; });
-                    db.ref().update(updates).then(() => { alert("初始化成功！"); setShowSettings(false); });
+                    PROCESSED_DATA.forEach(eng => { updates['engineers/' + eng.id] = eng; });
+                    db.ref().update(updates).then(() => { alert("初始化成功！資料已寫入。"); setShowSettings(false); });
                 }
             };
 
             const handleAddClick = () => {
                 const today = new Date();
-                setAddForm({
-                    isAdding: true,
-                    name: '',
-                    role: filterRole === 'all' ? 'eng' : filterRole,
-                    dept: filterDept === 'all' ? '防銲無塵室' : filterDept,
-                    year: 2026,
-                    month: 1,
-                    day: 1
-                });
+                setAddForm({ isAdding: true, name: '', role: filterRole === 'all' ? 'eng' : filterRole, dept: filterDept === 'all' ? '防銲無塵室' : filterDept, year: 2026, month: 1, day: 1 });
             };
 
             const confirmAdd = () => {
                 const newId = Date.now();
                 let shiftType = '4_on_2_off';
-                if (addForm.role === 'student' || addForm.dept === '支援組' || addForm.dept === '支援課' || addForm.dept === '實習組') {
-                    shiftType = 'regular_day';
-                }
-
-                let defaultTime = '08:00-20:00';
-                if (shiftType === 'regular_day') {
-                    defaultTime = (addForm.dept === '支援組' || addForm.dept === '支援課') ? '08:30-17:30' : '08:00-17:00';
-                }
-
-                const startDateStr = `${addForm.year}-${String(addForm.month).padStart(2,'0')}-${String(addForm.day).padStart(2,'0')}`;
-
+                if (addForm.role === 'student' || addForm.dept === '支援課' || addForm.dept === '實習組') shiftType = 'regular_day';
+                
                 const newEng = { 
                     id: newId, 
                     name: addForm.name, 
-                    startDateStr: startDateStr, 
+                    startDateStr: `${addForm.year}-${String(addForm.month).padStart(2,'0')}-${String(addForm.day).padStart(2,'0')}`, 
                     role: addForm.role, 
                     dept: addForm.dept, 
                     shiftType: shiftType,
-                    defaultTimeNote: defaultTime
+                    defaultTimeNote: ""
                 };
                 
-                db.ref('engineers/' + newId).set(newEng)
-                  .then(() => { setAddForm({...addForm, isAdding: false}); })
-                  .catch(err => alert("新增失敗：" + err.message));
+                db.ref('engineers/' + newId).set(newEng).then(() => { setAddForm({...addForm, isAdding: false}); });
             };
 
             const startEdit = (eng) => {
                 setIsEditing(eng.id); setDeleteConfirmId(null);
                 const date = eng.startDateStr ? parseDateString(eng.startDateStr) : new Date();
-                setEditForm({ 
-                    name: eng.name, 
-                    role: eng.role || 'eng', 
-                    dept: eng.dept || '一課', 
-                    year: date ? date.getFullYear() : 2026, 
-                    month: date ? date.getMonth() + 1 : 1, 
-                    day: date ? date.getDate() : 1 
-                });
+                setEditForm({ name: eng.name, role: eng.role || 'eng', dept: eng.dept || '一課', year: date ? date.getFullYear() : 2026, month: date ? date.getMonth() + 1 : 1, day: date ? date.getDate() : 1 });
             };
 
             const saveEdit = (id) => {
                 const { year, month, day, name, role, dept } = editForm;
                 const dateStr = `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-                
                 let shiftType = '4_on_2_off';
-                if (role === 'student' || dept === '支援組' || dept === '支援課' || dept === '實習組') shiftType = 'regular_day';
-                
+                if (role === 'student' || dept === '支援課' || dept === '實習組') shiftType = 'regular_day';
                 db.ref('engineers/' + id).update({ id, name, role, dept, startDateStr: dateStr, shiftType });
                 setIsEditing(null);
             };
@@ -278,14 +251,11 @@
 
             const handleExportClick = () => {
                 const todayStr = formatDateKey(new Date());
-                setExportStartDate(todayStr);
-                setExportEndDate(todayStr);
-                setShowExportModal(true);
+                setExportStartDate(todayStr); setExportEndDate(todayStr); setShowExportModal(true);
             };
 
             const confirmExport = () => {
                 if (!exportStartDate || !exportEndDate) return alert("請選擇日期區間");
-                
                 let csvContent = "\uFEFF姓名,職位,部門,日期,班別,狀態,備註\n";
                 const targetEngineers = engineers.filter(e => {
                     const roleMatch = filterRole === 'all' || e.role === filterRole;
@@ -293,14 +263,10 @@
                     const searchMatch = e.name.includes(searchText) || (e.dept||'').includes(searchText);
                     return roleMatch && deptMatch && searchMatch;
                 });
-
-                const start = new Date(exportStartDate);
-                const end = new Date(exportEndDate);
-                
+                const start = new Date(exportStartDate); const end = new Date(exportEndDate);
                 for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
                     const currDate = new Date(d);
                     const dateStr = formatDateKey(currDate);
-                    
                     targetEngineers.forEach(eng => {
                         const status = getFinalStatus(eng, currDate);
                         let roleName = eng.role === 'eng' ? '工程師' : eng.role === 'op' ? '員級' : '產學生';
@@ -309,15 +275,11 @@
                         csvContent += `${eng.name},${roleName},${eng.dept},${dateStr},${shiftName},${status.label},${note}\n`;
                     });
                 }
-
                 const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
                 const link = document.createElement("a");
-                const url = URL.createObjectURL(blob);
-                link.setAttribute("href", url);
-                link.setAttribute("download", `排班報表_${exportStartDate}_to_${exportEndDate}.csv`);
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
+                link.href = URL.createObjectURL(blob);
+                link.download = `排班報表_${exportStartDate}_to_${exportEndDate}.csv`;
+                document.body.appendChild(link); link.click(); document.body.removeChild(link);
                 setShowExportModal(false);
             };
 
@@ -328,17 +290,13 @@
                 target.setHours(0, 0, 0, 0); 
                 const diffTime = target.getTime() - start.getTime();
                 const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-
                 if (eng.shiftType === 'regular_day') {
                     const dayOfWeek = targetDate.getDay();
                     if (dayOfWeek === 0 || dayOfWeek === 6) return { type: 'rest', label: '休假' };
-                    return { type: 'work', label: '上班', note: eng.defaultTimeNote || '08:00-17:00' };
+                    return { type: 'work', label: '上班', note: eng.defaultTimeNote || '' };
                 }
-
                 const cycleDay = ((diffDays % 6) + 6) % 6;
-                return cycleDay < 4 
-                    ? { type: 'work', label: '上班', note: eng.defaultTimeNote || '08:00-20:00' } 
-                    : { type: 'rest', label: '休假' };
+                return cycleDay < 4 ? { type: 'work', label: '上班', note: eng.defaultTimeNote || '' } : { type: 'rest', label: '休假' };
             };
 
             const formatDateKey = (date) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
@@ -346,7 +304,7 @@
                 const dateKey = formatDateKey(date);
                 const base = getShiftStatus(eng, date);
                 const record = attendanceData[dateKey]?.[eng.id];
-                let result = { type: base.type === 'unknown' ? 'unknown' : base.type, label: base.type === 'work' ? '上班' : base.type === 'rest' ? '休假' : '未設定', note: base.note || '', isModified: false };
+                let result = { type: base.type, label: base.type === 'work' ? '上班' : base.type === 'rest' ? '休假' : '未設定', note: base.note || '', isModified: false };
                 if (record) {
                     result.isModified = true;
                     if (record.note !== undefined) result.note = record.note;
@@ -382,25 +340,17 @@
 
             return (
                 <div className="min-h-screen pb-28 max-w-md mx-auto relative">
-                    {/* Header */}
                     <div className="bg-white p-4 shadow-sm sticky top-0 z-30 border-b border-slate-100">
                         <div className="flex justify-between items-center mb-3">
                             <h1 className="text-lg font-bold flex items-center gap-2 text-slate-800"><Icons.Users className="text-blue-600" /> James 排班 V26</h1>
                             <div className="flex gap-2">
                                 <div className="relative">
                                     <button onClick={() => setShowSettings(!showSettings)} className={`p-2 rounded-full transition-colors ${showSettings ? 'bg-blue-100 text-blue-600' : 'bg-slate-100 text-slate-600'}`}><Icons.Settings size={16}/></button>
-                                    {showSettings && (
-                                        <div className="absolute right-0 top-10 bg-white shadow-xl border border-slate-200 rounded-xl p-2 w-48 z-50 animate-in fade-in zoom-in duration-200">
-                                            <p className="text-xs text-slate-400 mb-2 px-2">資料庫操作</p>
-                                            <button onClick={handleInitDatabase} className="w-full text-left text-sm text-blue-600 hover:bg-blue-50 px-3 py-2 rounded-lg flex items-center gap-2 mb-1"><Icons.CloudUpload size={14}/> 寫入預設名單</button>
-                                            <button onClick={handleExportClick} className="w-full text-left text-sm text-emerald-600 hover:bg-emerald-50 px-3 py-2 rounded-lg flex items-center gap-2"><Icons.Download size={14}/> 匯出報表</button>
-                                        </div>
-                                    )}
+                                    {showSettings && (<div className="absolute right-0 top-10 bg-white shadow-xl border border-slate-200 rounded-xl p-2 w-48 z-50 animate-in fade-in zoom-in duration-200"><p className="text-xs text-slate-400 mb-2 px-2">資料庫操作</p><button onClick={handleInitDatabase} className="w-full text-left text-sm text-blue-600 hover:bg-blue-50 px-3 py-2 rounded-lg flex items-center gap-2 mb-1"><Icons.CloudUpload size={14}/> 寫入預設名單</button><button onClick={handleExportClick} className="w-full text-left text-sm text-emerald-600 hover:bg-emerald-50 px-3 py-2 rounded-lg flex items-center gap-2"><Icons.Download size={14}/> 匯出報表</button></div>)}
                                 </div>
                                 <button onClick={() => setViewDate(new Date())} className="text-xs flex items-center gap-1 bg-slate-100 px-3 py-1.5 rounded-full text-slate-600 font-medium active:scale-95 transition-transform"><Icons.RotateCcw size={12}/> 今天</button>
                             </div>
                         </div>
-                        {/* 篩選 */}
                         <div className="flex gap-2 mb-3">
                             <div className="flex-1 relative"><Icons.Search size={14} className="absolute left-3 top-2.5 text-slate-400"/><input type="text" placeholder="搜尋..." className="w-full pl-9 pr-2 py-2 bg-slate-100 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-200" value={searchText} onChange={(e) => setSearchText(e.target.value)}/>{searchText && <button onClick={() => setSearchText('')} className="absolute right-2 top-2 text-slate-400 bg-slate-200 rounded-full w-5 h-5 flex items-center justify-center text-[10px]"><Icons.XSquare size={10} /></button>}</div>
                             <div className="relative w-1/3"><select className="w-full h-full pl-2 pr-6 py-2 bg-slate-100 rounded-xl text-sm text-slate-700 outline-none font-bold" value={filterDept} onChange={(e) => setFilterDept(e.target.value)}><option value="all">所有部門</option>{allDepts.map(d => <option key={d} value={d}>{d}</option>)}</select><Icons.Filter size={14} className="absolute right-2 top-2.5 text-slate-400 pointer-events-none"/></div>
@@ -409,7 +359,6 @@
                         <div className="flex items-center justify-between bg-slate-50 rounded-xl p-1 select-none border border-slate-200"><button onClick={() => {const d=new Date(viewDate);d.setDate(d.getDate()-7);setViewDate(d)}} className="p-2 hover:bg-white rounded-lg text-slate-500 hover:text-blue-600"><Icons.ChevronLeft size={20}/></button><div className="text-sm font-bold text-slate-700 font-mono">{weekRangeStr}</div><button onClick={() => {const d=new Date(viewDate);d.setDate(d.getDate()+7);setViewDate(d)}} className="p-2 hover:bg-white rounded-lg text-slate-500 hover:text-blue-600"><Icons.ChevronRight size={20}/></button></div>
                     </div>
 
-                    {/* Content */}
                     <div className="p-4 space-y-6">
                         {loading ? <div className="text-center py-20 text-slate-400 animate-pulse">連線中...</div> : 
                          engineers.length === 0 ? <div className="text-center py-10 text-slate-400">目前沒有資料，請點擊右上角齒輪匯入。</div> :
@@ -426,24 +375,13 @@
                                         if (todayStatus.type === 'ot') { TodayIcon = Icons.Flame; todayColor = 'text-purple-500 bg-purple-50'; }
 
                                         if (isEditing === eng.id) {
-                                            return <div key={eng.id} className="bg-white p-4 rounded-2xl shadow-xl border-2 border-blue-500 text-sm">
-                                                <div className="flex justify-between mb-4"><span className="font-bold text-blue-600">編輯中</span><button onClick={() => setDeleteConfirmId(eng.id)} className="text-red-400"><Icons.Trash2 size={16}/></button></div>
-                                                {deleteConfirmId === eng.id && <div className="mb-4 bg-red-50 p-2 text-center"><button onClick={()=>deleteEng(eng.id)} className="bg-red-500 text-white px-3 py-1 rounded mr-2">確認刪除</button><button onClick={()=>setDeleteConfirmId(null)} className="bg-white text-slate-500 border px-3 py-1 rounded">取消</button></div>}
-                                                <div className="space-y-2">
-                                                    <input type="text" value={editForm.name} onChange={e=>setEditForm({...editForm, name: e.target.value})} className="w-full p-2 border rounded"/>
-                                                    <div className="flex gap-2">
-                                                        <select value={editForm.role} onChange={e=>setEditForm({...editForm, role: e.target.value})} className="flex-1 p-2 border rounded"><option value="eng">工程師</option><option value="op">員級</option><option value="student">產學</option></select>
-                                                        {/* 編輯模式下的部門選單 */}
-                                                        <select value={editForm.dept} onChange={e=>setEditForm({...editForm, dept: e.target.value})} className="flex-1 p-2 border rounded">{DEPARTMENTS.map(d=><option key={d.name} value={d.name}>{d.name}</option>)}</select>
-                                                    </div>
-                                                    <div className="flex gap-1"><select value={editForm.year} onChange={e=>setEditForm({...editForm, year:Number(e.target.value)})} className="flex-1 p-2 border rounded">{years.map(y=><option key={y} value={y}>{y}</option>)}</select><select value={editForm.month} onChange={e=>setEditForm({...editForm, month:Number(e.target.value)})} className="flex-1 p-2 border rounded">{months.map(m=><option key={m} value={m}>{m}月</option>)}</select><select value={editForm.day} onChange={e=>setEditForm({...editForm, day:Number(e.target.value)})} className="flex-1 p-2 border rounded">{getDaysArray(editForm.year, editForm.month).map(d=><option key={d} value={d}>{d}日</option>)}</select></div>
-                                                    <div className="flex gap-2 pt-2"><button onClick={() => saveEdit(eng.id)} className="flex-1 bg-blue-600 text-white py-2 rounded font-bold">儲存</button><button onClick={() => setIsEditing(null)} className="flex-1 bg-slate-100 text-slate-500 py-2 rounded font-bold">取消</button></div>
-                                                </div></div>;
+                                            return <div key={eng.id} className="bg-white p-4 rounded-2xl shadow-xl border-2 border-blue-500 text-sm"><div className="flex justify-between mb-4"><span className="font-bold text-blue-600">編輯中</span><button onClick={() => setDeleteConfirmId(eng.id)} className="text-red-400"><Icons.Trash2 size={16}/></button></div>{deleteConfirmId === eng.id && <div className="mb-4 bg-red-50 p-2 text-center"><button onClick={()=>deleteEng(eng.id)} className="bg-red-500 text-white px-3 py-1 rounded mr-2">確認刪除</button><button onClick={()=>setDeleteConfirmId(null)} className="bg-white text-slate-500 border px-3 py-1 rounded">取消</button></div>}<div className="space-y-2"><input type="text" value={editForm.name} onChange={e=>setEditForm({...editForm, name: e.target.value})} className="w-full p-2 border rounded"/><div className="flex gap-2"><select value={editForm.role} onChange={e=>setEditForm({...editForm, role: e.target.value})} className="flex-1 p-2 border rounded"><option value="eng">工程師</option><option value="op">員級</option><option value="student">產學</option></select><select value={editForm.dept} onChange={e=>setEditForm({...editForm, dept: e.target.value})} className="flex-1 p-2 border rounded">{DEPARTMENTS.map(d=><option key={d.name} value={d.name}>{d.name}</option>)}</select></div><div className="flex gap-1"><select value={editForm.year} onChange={e=>setEditForm({...editForm, year:Number(e.target.value)})} className="flex-1 p-2 border rounded">{years.map(y=><option key={y} value={y}>{y}</option>)}</select><select value={editForm.month} onChange={e=>setEditForm({...editForm, month:Number(e.target.value)})} className="flex-1 p-2 border rounded">{months.map(m=><option key={m} value={m}>{m}月</option>)}</select><select value={editForm.day} onChange={e=>setEditForm({...editForm, day:Number(e.target.value)})} className="flex-1 p-2 border rounded">{getDaysArray(editForm.year, editForm.month).map(d=><option key={d} value={d}>{d}日</option>)}</select></div><div className="flex gap-2 pt-2"><button onClick={() => saveEdit(eng.id)} className="flex-1 bg-blue-600 text-white py-2 rounded font-bold">儲存</button><button onClick={() => setIsEditing(null)} className="flex-1 bg-slate-100 text-slate-500 py-2 rounded font-bold">取消</button></div></div></div>;
                                         }
+
                                         return (
                                             <div key={eng.id} className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden hover:shadow-md">
                                                 <div className="p-3 flex items-center justify-between relative z-10">
-                                                    <div className="flex items-center gap-3"><div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-white text-sm ${eng.role === 'eng' ? 'bg-blue-400' : eng.role === 'student' ? 'bg-indigo-400' : 'bg-slate-400'}`}>{eng.name[0]}</div><div><div className="flex items-center gap-2"><span className="font-bold text-slate-800 text-sm">{eng.name}</span><button onClick={() => startEdit(eng)} className="text-slate-200 hover:text-blue-500"><Icons.Edit size={14}/></button></div><div className="flex items-center gap-1 mt-0.5">{eng.role === 'student' && <span className="text-[10px] bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded border border-indigo-100">產學</span>}{eng.startDateStr ? (<div className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold ${todayColor}`}><TodayIcon size={12}/> {todayStatus.label}{todayStatus.note && <span className="ml-1 text-[9px] opacity-75 truncate max-w-[50px]">({todayStatus.note})</span>}</div>) : <span className="text-[10px] text-slate-300">未設定</span>}</div></div></div>
+                                                    <div className="flex items-center gap-3"><div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-white text-sm ${eng.role === 'eng' ? 'bg-blue-400' : eng.role === 'student' ? 'bg-indigo-400' : 'bg-slate-400'}`}>{eng.name[0]}</div><div><div className="flex items-center gap-2"><span className="font-bold text-slate-800 text-sm">{eng.name}</span><button onClick={() => startEdit(eng)} className="text-slate-200 hover:text-blue-500"><Icons.Edit size={14}/></button></div><div className="flex items-center gap-1 mt-0.5">{eng.role === 'student' && <span className="text-[10px] bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded border border-indigo-100">產學</span>}{eng.startDateStr ? (<div className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold ${todayColor}`}><TodayIcon size={12}/> {todayStatus.label}<span className="ml-1 text-[9px] opacity-75 whitespace-pre-wrap flex-1">{todayStatus.note}</span></div>) : <span className="text-[10px] text-slate-300">未設定</span>}</div></div></div>
                                                 </div>
                                                 {eng.startDateStr && (<div className="bg-slate-50/50 px-2 py-2 border-t border-slate-100"><div className="grid grid-cols-7 gap-1 mb-1 text-center">{['日', '一', '二', '三', '四', '五', '六'].map((day, i) => (<div key={i} className={`text-[10px] font-bold ${i===0||i===6 ? 'text-red-400' : 'text-slate-400'}`}>{day}</div>))}</div><div className="grid grid-cols-7 gap-1">{weekDays.map((d, i) => {const status = getFinalStatus(eng, d); const it = isToday(d); let BoxIcon = null; let boxClass = 'bg-slate-200'; if (status.type === 'work') { BoxIcon = Icons.Briefcase; boxClass = 'bg-emerald-100 text-emerald-600'; } if (status.type === 'rest') { BoxIcon = Icons.Coffee; boxClass = 'bg-orange-100 text-orange-400'; } if (status.type === 'leave') { BoxIcon = Icons.AlertCircle; boxClass = 'bg-red-100 text-red-500 ring-1 ring-red-300'; } if (status.type === 'ot') { BoxIcon = Icons.Flame; boxClass = 'bg-purple-100 text-purple-600 ring-1 ring-purple-300'; } return (<div key={i} onClick={() => setSelectedDateForCheck(d)} className={`relative flex flex-col items-center gap-1 p-1 rounded-lg cursor-pointer active:scale-95 transition-all ${it ? 'bg-white shadow-md ring-2 ring-blue-200 z-10' : ''}`}><span className={`text-[9px] font-mono ${it ? 'text-blue-600 font-bold' : 'text-slate-400'}`}>{d.getMonth()+1}/{d.getDate()}</span><div className={`w-full h-6 rounded flex items-center justify-center transition-colors ${boxClass}`}>{BoxIcon && <BoxIcon size={12} />}</div>{status.note && <div className="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full border border-white"></div>}</div>)})}</div></div>)}
                                             </div>
@@ -467,9 +405,9 @@
                         </div>
                     )}
 
-                    {/* 匯出報表 Modal */}
+                    {/* 匯出報表 Modal (修復z-index) */}
                     {showExportModal && (
-                        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in modal-z-index">
+                        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in modal-z-index">
                             <div className="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-5 space-y-4">
                                 <h3 className="font-bold text-lg flex items-center gap-2"><Icons.Download className="text-emerald-500"/> 匯出報表</h3>
                                 <div><label className="text-xs text-slate-400 block mb-1">開始日期</label><input type="date" value={exportStartDate} onChange={e=>setExportStartDate(e.target.value)} className="w-full p-2 border rounded-lg"/></div>
