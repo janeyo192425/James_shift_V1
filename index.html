@@ -3,12 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>M4 排班點名 </title>
+    <title>M4排班點名</title>
     
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    
+    <!-- 錯誤顯示區 -->
+    <div id="error-msg" style="display:none; padding:20px; background:#fee2e2; color:#b91c1c; border:1px solid red; margin:10px; border-radius:8px; z-index:99999; position:relative;">
+        <h3>⚠️ 系統發生錯誤</h3>
+        <p id="error-text"></p>
+        <button onclick="location.reload()" style="margin-top:10px; padding:5px 10px; border:1px solid #b91c1c; background:white; color:#b91c1c; border-radius:4px;">重新整理</button>
+    </div>
+
+    <script>
+        window.onerror = function(msg, url, line, col, error) {
+            document.getElementById('error-msg').style.display = 'block';
+            document.getElementById('error-text').innerText = msg + " (Line: " + line + ")";
+            return false;
+        };
+    </script>
     
     <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
@@ -38,7 +53,7 @@
 
     <script type="text/babel">
         // =================================================================
-        // ▼▼▼ Firebase Config ▼▼▼
+        // ▼▼▼ Firebase Config (亞洲區) ▼▼▼
         const firebaseConfig = {
             apiKey: "AIzaSyDl7ZHR7QIx1XBdn5Kmx6ctg1ARAz1VT7I",
             authDomain: "james-shift.firebaseapp.com",
@@ -49,10 +64,19 @@
             appId: "1:718470976765:web:00616f7d695c362ad99a94"
         };
 
-        if (!firebase.apps.length) {
-            try { firebase.initializeApp(firebaseConfig); } catch (err) {}
+        let db = null;
+        try {
+            if (typeof firebase !== 'undefined' && firebase.apps) {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                }
+                db = firebase.database();
+            } else {
+                console.error("Firebase SDK 未加載");
+            }
+        } catch (e) {
+            console.error("Firebase 初始化錯誤:", e);
         }
-        const db = firebase.database();
         // =================================================================
 
         const Icon = ({ path, className, size = 20, onClick }) => (
@@ -127,6 +151,8 @@
             { id: 303, name: "朱翠麗", role: "student", dept: "支援課", shiftType: "regular_day", startDateStr: "2026-01-01", defaultTimeNote: "", onboardDateStr: "2026-01-01", workPeriod: "day" }
         ];
 
+        const PROCESSED_DATA = DEFAULT_DATA.map(item => ({ ...item }));
+
         const EngineerShiftTracker = () => {
             const [engineers, setEngineers] = React.useState([]);
             const [attendanceData, setAttendanceData] = React.useState({});
@@ -144,6 +170,7 @@
             const [isEditing, setIsEditing] = React.useState(null);
             const [deleteConfirmId, setDeleteConfirmId] = React.useState(null);
             
+            // 表單
             const [addForm, setAddForm] = React.useState({ 
                 name: '', role: 'eng', dept: '防焊無塵室', 
                 year: 2026, month: 1, day: 1, 
@@ -161,6 +188,7 @@
             const [selectedDateForCheck, setSelectedDateForCheck] = React.useState(null);
             const [isAttendanceUnlocked, setIsAttendanceUnlocked] = React.useState(false);
 
+            // 匯出
             const [showExportModal, setShowExportModal] = React.useState(false);
             const [exportStartDate, setExportStartDate] = React.useState('');
             const [exportEndDate, setExportEndDate] = React.useState('');
@@ -202,10 +230,11 @@
             const handleInitDatabase = () => {
                 if(confirm('警告：確定要寫入預設名單嗎？\n這將會覆蓋資料庫中的舊資料。')) {
                     const updates = {};
-                    DEFAULT_DATA.forEach(eng => { updates['engineers/' + eng.id] = eng; });
+                    PROCESSED_DATA.forEach(eng => { updates['engineers/' + eng.id] = eng; });
                     db.ref().update(updates).then(() => { 
                         alert("初始化成功！資料已寫入。"); 
                         setShowSettings(false);
+                        setHasInitialized(true); 
                     });
                 }
             };
@@ -309,7 +338,6 @@
                 setExportStartDate(todayStr); setExportEndDate(todayStr); setShowExportModal(true);
             };
 
-            // V40: HTML Table + 顏色 + 字體 + 真·開關
             const confirmExportMatrixExcel = () => {
                 if (!exportStartDate || !exportEndDate) return alert("請選擇日期區間");
 
@@ -324,6 +352,7 @@
 
                 const dayNames = ['日','一','二','三','四','五','六'];
                 
+                // 強制排序
                 const sortedEngineers = [...engineers]
                     .filter(e => (e.workPeriod || 'day') === currentPeriod)
                     .sort((a, b) => {
@@ -360,7 +389,7 @@
                         if (status.type === 'work') { bg = "#d1fae5"; text = "🟢正常"; } 
                         else if (status.type === 'rest') { bg = "#ffedd5"; text = "🟠休假"; } 
                         else if (status.type === 'leave') { bg = "#ff9999"; text = "🔴請假"; } 
-                        else if (status.type === 'ot') { bg = "#cc99ff"; text = "🟣加班"; } 
+                        else if (status.type === 'ot') { bg = "#cc99ff"; text = "🟣加班"; }
                         else if (status.type === 'not_joined') { bg = "#e2e8f0"; text = "-"; }
 
                         if (eng.role === 'student' && status.type === 'rest' && status.isModified) {
@@ -582,7 +611,7 @@
                     <div className={`${cardBgClass} p-4 shadow-sm sticky top-0 z-30 border-b ${currentPeriod==='day'?'border-slate-100':'border-slate-700'}`}>
                         <div className="flex justify-between items-center mb-3">
                             <h1 className="text-lg font-bold flex items-center gap-2">
-                                <Icons.Users className="text-blue-600" /> M4 排班點名
+                                <Icons.Users className="text-blue-600" /> M4排班點名
                             </h1>
                             <div className="flex gap-2">
                                 {/* V40: 擬真滑動開關 */}
@@ -601,13 +630,14 @@
                                     </div>
                                 </div>
                                 
+                                <button onClick={handleExportClick} className="p-2 rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-100"><Icons.Download size={16}/></button>
+
                                 <div className="relative">
                                     <button onClick={() => setShowSettings(!showSettings)} className={`p-2 rounded-full transition-colors ${showSettings ? 'bg-blue-100 text-blue-600' : (currentPeriod==='day'?'bg-slate-100 text-slate-600':'bg-slate-700 text-slate-300')}`}><Icons.Settings size={16}/></button>
                                     {showSettings && (
                                         <div className="absolute right-0 top-10 bg-white shadow-xl border border-slate-200 rounded-xl p-2 w-48 z-50 animate-in fade-in zoom-in duration-200 text-slate-800">
                                             <p className="text-xs text-slate-400 mb-2 px-2">管理設定</p>
                                             <button onClick={handleInitDatabase} className="w-full text-left text-sm text-blue-600 hover:bg-blue-50 px-3 py-2 rounded-lg flex items-center gap-2 mb-1"><Icons.CloudUpload size={14}/> 寫入預設名單</button>
-                                            <button onClick={handleExportClick} className="w-full text-left text-sm text-emerald-600 hover:bg-emerald-50 px-3 py-2 rounded-lg flex items-center gap-2"><Icons.Download size={14}/> 匯出報表</button>
                                         </div>
                                     )}
                                 </div>
