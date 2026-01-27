@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>M4排班點名</title>
+    <title>M4排班點名 V45</title>
     
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
@@ -46,6 +46,7 @@
         .status-box:active { transform: scale(0.95); }
         .modal-z-index { z-index: 9999 !important; }
         .not-joined { background-color: #f1f5f9; color: #cbd5e1; pointer-events: none; }
+        .switch-knob { transition: transform 0.3s cubic-bezier(0.4, 0.0, 0.2, 1); }
     </style>
 </head>
 <body>
@@ -106,7 +107,8 @@
             Download: (p) => <Icon {...p} path={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></>} />,
             Grid: (p) => <Icon {...p} path={<><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></>} />,
             Sun: (p) => <Icon {...p} path={<><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></>} />,
-            Moon: (p) => <Icon {...p} path={<><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></>} />
+            Moon: (p) => <Icon {...p} path={<><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></>} />,
+            FileText: (p) => <Icon {...p} path={<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></>} />
         };
 
         const DEPARTMENTS = [
@@ -338,6 +340,7 @@
                 setExportStartDate(todayStr); setExportEndDate(todayStr); setShowExportModal(true);
             };
 
+            // V44: 合併報表 (Excel XML 雙分頁)
             const confirmExportMatrixExcel = () => {
                 if (!exportStartDate || !exportEndDate) return alert("請選擇日期區間");
 
@@ -365,48 +368,99 @@
                         return a.name.localeCompare(b.name);
                     });
 
-                let html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
-                <head><meta charset="UTF-8">
-                <style>
-                    body { font-family: "Times New Roman", "BiauKai", "標楷體", serif; }
-                    table { border-collapse: collapse; }
-                    td, th { border: 1px solid black; text-align: center; vertical-align: middle; font-size: 12pt; }
-                </style>
-                </head><body><table>`;
-                
-                html += `<tr><th colspan="3" style="background:#e0e0e0; font-weight:bold;">日期</th>${dates.map(d => `<th style="background:#d6d3d1; font-weight:bold;">${d.getMonth()+1}/${d.getDate()}</th>`).join('')}</tr>`;
-                html += `<tr><th style="background:#e0e0e0; font-weight:bold;">部門</th><th style="background:#e0e0e0; font-weight:bold;">職位</th><th style="background:#e0e0e0; font-weight:bold;">姓名</th>${dates.map(d => `<th style="background:#d6d3d1; font-weight:bold;">${dayNames[d.getDay()]}</th>`).join('')}</tr>`;
+                // V44 XML Structure
+                let xml = `<?xml version="1.0"?>
+                <?mso-application progid="Excel.Sheet"?>
+                <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+                 xmlns:o="urn:schemas-microsoft-com:office:office"
+                 xmlns:x="urn:schemas-microsoft-com:office:excel"
+                 xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"
+                 xmlns:html="http://www.w3.org/TR/REC-html40">
+                 <Styles>
+                  <Style ss:ID="Default" ss:Name="Normal">
+                   <Alignment ss:Vertical="Center" ss:Horizontal="Center"/>
+                   <Borders>
+                    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>
+                    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>
+                    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
+                    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
+                   </Borders>
+                   <Font ss:FontName="Times New Roman" x:CharSet="136" ss:Size="11" ss:Color="#000000"/>
+                  </Style>
+                  <Style ss:ID="sHeader"><Interior ss:Color="#E5E7EB" ss:Pattern="Solid"/><Font ss:FontName="標楷體" x:CharSet="136" ss:Bold="1"/></Style>
+                  <Style ss:ID="sWork"><Interior ss:Color="#D1FAE5" ss:Pattern="Solid"/></Style>
+                  <Style ss:ID="sRest"><Interior ss:Color="#FFEDD5" ss:Pattern="Solid"/></Style>
+                  <Style ss:ID="sLeave"><Interior ss:Color="#FCA5A5" ss:Pattern="Solid"/></Style>
+                  <Style ss:ID="sOT"><Interior ss:Color="#D8B4FE" ss:Pattern="Solid"/></Style>
+                  <Style ss:ID="sNotJoined"><Interior ss:Color="#F1F5F9" ss:Pattern="Solid"/><Font ss:Color="#94A3B8"/></Style>
+                  <Style ss:ID="sStudentRest"><Interior ss:Color="#BAE6FD" ss:Pattern="Solid"/></Style>
+                 </Styles>`;
 
+                // === Sheet 1: 排班表 ===
+                xml += `<Worksheet ss:Name="排班表"><Table>`;
+                
+                // Header
+                xml += `<Row><Cell ss:StyleID="sHeader"><Data ss:Type="String"></Data></Cell><Cell ss:StyleID="sHeader"><Data ss:Type="String"></Data></Cell><Cell ss:StyleID="sHeader"><Data ss:Type="String"></Data></Cell>`;
+                dates.forEach(d => { xml += `<Cell ss:StyleID="sHeader"><Data ss:Type="String">${d.getMonth()+1}/${d.getDate()}</Data></Cell>`; });
+                xml += `</Row>`;
+                xml += `<Row><Cell ss:StyleID="sHeader"><Data ss:Type="String">部門</Data></Cell><Cell ss:StyleID="sHeader"><Data ss:Type="String">職位</Data></Cell><Cell ss:StyleID="sHeader"><Data ss:Type="String">姓名</Data></Cell>`;
+                dates.forEach(d => { xml += `<Cell ss:StyleID="sHeader"><Data ss:Type="String">${dayNames[d.getDay()]}</Data></Cell>`; });
+                xml += `</Row>`;
+
+                // Data
                 sortedEngineers.forEach(eng => {
                     let roleName = eng.role === 'eng' ? '工程師' : eng.role === 'op' ? '員級' : '產學生';
-                    html += `<tr><td>${eng.dept}</td><td>${roleName}</td><td>${eng.name}</td>`;
+                    xml += `<Row><Cell><Data ss:Type="String">${eng.dept}</Data></Cell><Cell><Data ss:Type="String">${roleName}</Data></Cell><Cell><Data ss:Type="String">${eng.name}</Data></Cell>`;
                     
                     dates.forEach(d => {
                         const status = getFinalStatus(eng, d);
-                        let bg = "#ffffff";
+                        let styleID = "Default";
                         let text = status.label;
 
-                        if (status.type === 'work') { bg = "#d1fae5"; text = "🟢正常"; } 
-                        else if (status.type === 'rest') { bg = "#ffedd5"; text = "🟠休假"; } 
-                        else if (status.type === 'leave') { bg = "#ff9999"; text = "🔴請假"; } 
-                        else if (status.type === 'ot') { bg = "#cc99ff"; text = "🟣加班"; }
-                        else if (status.type === 'not_joined') { bg = "#e2e8f0"; text = "-"; }
+                        if (status.type === 'work') styleID = "sWork";
+                        else if (status.type === 'rest') styleID = "sRest";
+                        else if (status.type === 'leave') styleID = "sLeave";
+                        else if (status.type === 'ot') styleID = "sOT";
+                        else if (status.type === 'not_joined') { styleID = "sNotJoined"; text = "-"; }
 
                         if (eng.role === 'student' && status.type === 'rest' && status.isModified) {
-                             text = "🔵排休";
-                             bg = "#99ccff"; 
+                             text = "排休";
+                             styleID = "sStudentRest";
                         }
+                        if (status.type === 'work') text = "正常";
+                        if (status.type === 'rest') text = "休假";
+                        if (status.type === 'leave') text = "請假";
+                        if (status.type === 'ot') text = "加班";
 
-                        html += `<td style="background-color:${bg}; mso-number-format:'@';">${text}</td>`;
+                        xml += `<Cell ss:StyleID="${styleID}"><Data ss:Type="String">${text}</Data></Cell>`;
                     });
-                    html += `</tr>`;
+                    xml += `</Row>`;
                 });
-                html += `</table></body></html>`;
+                xml += `</Table></Worksheet>`;
 
-                const blob = new Blob([html], { type: "application/vnd.ms-excel" });
+                // === Sheet 2: 詳細明細 ===
+                xml += `<Worksheet ss:Name="詳細明細"><Table>`;
+                xml += `<Row><Cell ss:StyleID="sHeader"><Data ss:Type="String">姓名</Data></Cell><Cell ss:StyleID="sHeader"><Data ss:Type="String">職位</Data></Cell><Cell ss:StyleID="sHeader"><Data ss:Type="String">部門</Data></Cell><Cell ss:StyleID="sHeader"><Data ss:Type="String">日期</Data></Cell><Cell ss:StyleID="sHeader"><Data ss:Type="String">班別</Data></Cell><Cell ss:StyleID="sHeader"><Data ss:Type="String">狀態</Data></Cell><Cell ss:StyleID="sHeader"><Data ss:Type="String">備註</Data></Cell></Row>`;
+                
+                for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+                    const currDate = new Date(d);
+                    const dateStr = formatDateKey(currDate);
+                    
+                    sortedEngineers.forEach(eng => {
+                        const status = getFinalStatus(eng, currDate);
+                        let roleName = eng.role === 'eng' ? '工程師' : eng.role === 'op' ? '員級' : '產學生';
+                        let shiftName = eng.shiftType === 'regular_day' ? '常日班' : '4休2';
+                        let note = (status.note || '').replace(/,/g, ' '); 
+
+                        xml += `<Row><Cell><Data ss:Type="String">${eng.name}</Data></Cell><Cell><Data ss:Type="String">${roleName}</Data></Cell><Cell><Data ss:Type="String">${eng.dept}</Data></Cell><Cell><Data ss:Type="String">${dateStr}</Data></Cell><Cell><Data ss:Type="String">${shiftName}</Data></Cell><Cell><Data ss:Type="String">${status.label}</Data></Cell><Cell><Data ss:Type="String">${note}</Data></Cell></Row>`;
+                    });
+                }
+                xml += `</Table></Worksheet></Workbook>`;
+
+                const blob = new Blob([xml], { type: "application/vnd.ms-excel" });
                 const link = document.createElement("a");
                 link.href = URL.createObjectURL(blob);
-                link.download = `排班表_${exportStartDate}_to_${exportEndDate}.xls`;
+                link.download = `排班完整報表_${exportStartDate}_to_${exportEndDate}.xls`;
                 document.body.appendChild(link); link.click(); document.body.removeChild(link);
                 setShowExportModal(false);
             };
@@ -611,7 +665,7 @@
                     <div className={`${cardBgClass} p-4 shadow-sm sticky top-0 z-30 border-b ${currentPeriod==='day'?'border-slate-100':'border-slate-700'}`}>
                         <div className="flex justify-between items-center mb-3">
                             <h1 className="text-lg font-bold flex items-center gap-2">
-                                <Icons.Users className="text-blue-600" /> M4排班點名
+                                <Icons.Users className="text-blue-600" /> M4排班點名 V44
                             </h1>
                             <div className="flex gap-2">
                                 {/* V40: 擬真滑動開關 */}
@@ -758,7 +812,7 @@
                                 <div className="flex flex-col gap-2 pt-2">
                                     <button onClick={confirmExportList} className="w-full bg-slate-100 text-slate-600 py-3 rounded-xl font-bold border border-slate-200 hover:bg-slate-200 flex items-center justify-center gap-2"><Icons.Download size={16}/> 下載明細 (CSV)</button>
                                     <button onClick={confirmExportMatrixCSV} className="w-full bg-slate-100 text-slate-600 py-3 rounded-xl font-bold border border-slate-200 hover:bg-slate-200 flex items-center justify-center gap-2"><Icons.Grid size={16}/> 下載排班表 (CSV 手機版)</button>
-                                    <button onClick={confirmExportMatrixExcel} className="w-full bg-emerald-500 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-emerald-600 flex items-center justify-center gap-2"><Icons.Grid size={16}/> 下載排班表 (Excel 彩色 - 電腦推薦)</button>
+                                    <button onClick={confirmExportMatrixExcel} className="w-full bg-emerald-500 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-emerald-600 flex items-center justify-center gap-2"><Icons.Grid size={16}/> 下載完整報表 (Excel 雙分頁 - 電腦推薦)</button>
                                     <button onClick={()=>setShowExportModal(false)} className="w-full text-slate-400 py-2 text-sm underline hover:text-slate-600">取消</button>
                                 </div>
                             </div>
@@ -778,7 +832,8 @@
                                         const roleMatch = filterRole === 'all' || e.role === filterRole;
                                         const deptMatch = filterDept === 'all' || e.dept === filterDept;
                                         const searchMatch = e.name.includes(searchText) || (e.dept||'').includes(searchText);
-                                        return roleMatch && deptMatch && searchMatch;
+                                        const periodMatch = (e.workPeriod || 'day') === currentPeriod; // 點名視窗也分流
+                                        return roleMatch && deptMatch && searchMatch && periodMatch;
                                     }).map(eng => {
                                         const status = getFinalStatus(eng, selectedDateForCheck);
                                         const base = getShiftStatus(eng, selectedDateForCheck);
@@ -818,4 +873,3 @@
     </script>
 </body>
 </html>
-
